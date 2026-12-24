@@ -19,6 +19,8 @@ DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
 GEMINI_INTERACTION_TIMEOUT_SECONDS = 60
 MAX_TOOL_CALLS = 8
 MAX_INTERACTION_ROUNDS = 6
+MAX_SEARCH_RESTAURANTS_FOR_MODEL = 5
+MAX_DISHES_PER_RESTAURANT_FOR_MODEL = 5
 ALLOWED_TOOL_NAMES = frozenset(
     {
         "search_restaurants",
@@ -134,9 +136,56 @@ def gemini_tool_declarations(mcp_tools: list[Any]) -> list[dict[str, Any]]:
     return declarations
 
 
+def _compact_search_results(items: list[Any]) -> list[dict[str, Any]]:
+    compact: list[dict[str, Any]] = []
+    for entry in items[:MAX_SEARCH_RESTAURANTS_FOR_MODEL]:
+        if not isinstance(entry, Mapping):
+            continue
+        restaurant = entry.get("restaurant")
+        if hasattr(restaurant, "model_dump"):
+            restaurant = restaurant.model_dump(mode="json")
+        raw_dishes = entry.get("matching_dishes")
+        dishes_list = raw_dishes if isinstance(raw_dishes, list) else []
+        sorted_dishes = sorted(
+            (d for d in dishes_list if isinstance(d, Mapping) or hasattr(d, "model_dump")),
+            key=lambda d: (
+                -(d.get("rating", 0) if isinstance(d, Mapping) else getattr(d, "rating", 0)),
+                d.get("price", 0) if isinstance(d, Mapping) else getattr(d, "price", 0),
+            ),
+        )[:MAX_DISHES_PER_RESTAURANT_FOR_MODEL]
+        compact.append(
+            {
+                "restaurant": _tool_result_for_model(restaurant, "search_restaurants"),
+                "distance_km": entry.get("distance_km"),
+                "delivery_eta_minutes": entry.get("delivery_eta_minutes"),
+                "matching_dishes": [
+                    _tool_result_for_model(dish, "search_restaurants")
+                    for dish in sorted_dishes
+                ],
+                "omitted_dish_count": max(0, len(dishes_list) - len(sorted_dishes)),
+            }
+        )
+    return compact
+
+
 def _tool_result_for_model(value: Any, tool_name: str) -> Any:
     if hasattr(value, "model_dump"):
         value = value.model_dump(mode="json")
+
+    if tool_name == "search_restaurants":
+        if isinstance(value, list):
+            return {
+                "results": _compact_search_results(value),
+                "total_matching_restaurants": len(value),
+                "showing_top": min(len(value), MAX_SEARCH_RESTAURANTS_FOR_MODEL),
+            }
+        if isinstance(value, Mapping) and isinstance(value.get("result"), list):
+            results = value["result"]
+            return {
+                "result": _compact_search_results(results),
+                "total_matching_restaurants": len(results),
+                "showing_top": min(len(results), MAX_SEARCH_RESTAURANTS_FOR_MODEL),
+            }
 
     if isinstance(value, Mapping):
         blocked_keys = {"description"}

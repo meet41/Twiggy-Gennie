@@ -27,6 +27,11 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.admin import get_admin_overview
 from app.carts import add_cart_item, get_cart_items, remove_cart_item
+from app.chat_history import (
+    append_chat_message,
+    clear_chat_history,
+    get_chat_history,
+)
 from app.catalog import Catalog
 from app.genie_agent import (
     GeminiNotConfiguredError,
@@ -768,6 +773,17 @@ def mcp_error_message(result: Any) -> str:
     return "; ".join(details) or "The commerce tool could not complete the request."
 
 
+@app.get("/api/genie/history")
+def genie_history(user: StoredUser = Depends(require_user)) -> dict[str, Any]:
+    return {"messages": get_chat_history(user["user_id"])}
+
+
+@app.delete("/api/genie/history")
+def delete_genie_history(user: StoredUser = Depends(require_user)) -> dict[str, Any]:
+    clear_chat_history(user["user_id"])
+    return {"cleared": True}
+
+
 @app.post("/api/genie/chat")
 async def genie_chat(
     request: GenieChatRequest,
@@ -778,8 +794,11 @@ async def genie_chat(
     except GeminiNotConfiguredError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    append_chat_message(user["user_id"], "user", request.message)
+
     async def stream_events() -> AsyncGenerator[str, None]:
         context_token = mcp_user_context.set(user)
+        assistant_chunks: list[str] = []
         try:
             async with Client(mcp_server, raise_exceptions=True) as mcp_client:
                 try:
@@ -810,7 +829,16 @@ async def genie_chat(
                         tool_declarations,
                         execute_tool,
                     ):
+                        if event.get("event") == "text" and event.get("text"):
+                            assistant_chunks.append(str(event["text"]))
                         yield genie_sse(event)
+                    assistant_reply = "".join(assistant_chunks).strip()
+                    if assistant_reply:
+                        append_chat_message(
+                            user["user_id"],
+                            "assistant",
+                            assistant_reply,
+                        )
                     yield genie_sse({"event": "done"})
                 except GeminiNotConfiguredError as exc:
                     yield genie_sse({"event": "error", "message": str(exc)})
@@ -914,7 +942,13 @@ async def confirm_genie_order(
                 status_code=502,
                 detail="The order tool returned an invalid response.",
             )
-        return OrderResponse.model_validate(result.structured_content)
+        order = OrderResponse.model_validate(result.structured_content)
+        append_chat_message(
+            user["user_id"],
+            "assistant",
+            f"Order placed. Your order ID is {order.order_id}.",
+        )
+        return order
     finally:
         mcp_user_context.reset(context_token)
 

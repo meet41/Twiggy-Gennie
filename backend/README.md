@@ -161,17 +161,18 @@ depends on the Google account's pricing tier. For another model, pass both
 `--input-price-usd-per-million` and `--output-price-usd-per-million`.
 
 Latest live run (`backend/eval-results.json`, `gemini-3.1-flash-lite`):
-25 intents, **18 successful tasks (72.0%)**, **0 detected constraint
-violations**, **0.88** average tool calls, and **15.502 seconds** average
-latency. Reported usage was **397,264** input tokens and **2,276** output
+25 intents, **20 successful tasks (80.0%)**, **0 detected constraint
+violations**, **1.12** average tool calls, and **12.117 seconds** average
+latency. Reported usage was **547,723** input tokens and **2,972** output
 tokens.
 
-Estimated standard paid-tier cost for observed usage: **$0.10273 USD**
-(partial; 23 of 25 intents returned usage metadata; rates `$0.25/M` input,
-`$1.50/M` output). Seven intents were unsuccessful with 0 constraint
-violations: 5 transient Gemini timeouts/errors (intents 1, 13, 14, 21, 25; four
-hit the 60 s timeout) and 2 non-error misses on expected response checks
-(intents 5 and 10).
+Estimated standard paid-tier cost: **$0.14138875 USD** (complete across all 25
+intents; rates `$0.25/M` input, `$1.50/M` output). Five intents were
+unsuccessful with 0 constraint violations. Note: `genie_agent.py` trims
+`search_restaurants` payloads sent to Gemini (top 5 restaurants × top 5 dishes,
+reducing a sample Bengaluru search from ~81 KB to ~8 KB without changing the
+REST/MCP contract); restart the server before re-running evals if not using
+auto-reload.
 
 ## Tests
 

@@ -1,38 +1,35 @@
 {
   "intent_count": 25,
-  "task_success_count": 18,
-  "task_success_rate": 0.72,
+  "task_success_count": 20,
+  "task_success_rate": 0.8,
   "constraint_violation_count": 0,
   "constraint_violations": [],
-  "average_tool_calls": 0.88,
-  "average_latency_seconds": 15.502,
+  "average_tool_calls": 1.12,
+  "average_latency_seconds": 12.117,
   "token_usage": {
-    "input_tokens": 397264,
-    "output_tokens": 2276
+    "input_tokens": 547723,
+    "output_tokens": 2972
   },
-  "estimated_standard_paid_cost_usd": null,
-  "partial_estimated_standard_paid_cost_usd": 0.10273,
-  "cost_estimate_complete": false,
-  "intents_without_cost_estimate": 2,
+  "estimated_standard_paid_cost_usd": 0.14138875,
+  "partial_estimated_standard_paid_cost_usd": 0.14138875,
+  "cost_estimate_complete": true,
+  "intents_without_cost_estimate": 0,
   "results": [
     {
       "id": 1,
-      "success": false,
+      "success": true,
       "tool_calls": [
         "search_restaurants"
       ],
-      "errors": [
-        "Gemini could not complete this request. Please try again.",
-        "Genie returned no text."
-      ],
+      "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 811,
-        "output_tokens": 40,
+        "input_tokens": 11882,
+        "output_tokens": 208,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00026275,
+        "estimated_standard_paid_cost_usd": 0.0032825,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -43,11 +40,11 @@
         "diet_respected": true,
         "allergens_respected": true,
         "max_total_respected": true,
-        "preview_before_confirmation": false
+        "preview_before_confirmation": true
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 67.087
+      "latency_seconds": 6.415
     },
     {
       "id": 2,
@@ -58,12 +55,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 28454,
-        "output_tokens": 141,
+        "input_tokens": 27431,
+        "output_tokens": 292,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.007325,
+        "estimated_standard_paid_cost_usd": 0.00729575,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -76,7 +73,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 4.71
+      "latency_seconds": 4.297
     },
     {
       "id": 3,
@@ -85,12 +82,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 794,
-        "output_tokens": 29,
+        "input_tokens": 692,
+        "output_tokens": 45,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.000242,
+        "estimated_standard_paid_cost_usd": 0.0002405,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -103,23 +100,21 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 33.658
+      "latency_seconds": 2.084
     },
     {
       "id": 4,
       "success": true,
-      "tool_calls": [
-        "search_restaurants"
-      ],
+      "tool_calls": [],
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 31932,
-        "output_tokens": 222,
+        "input_tokens": 686,
+        "output_tokens": 43,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.008316,
+        "estimated_standard_paid_cost_usd": 0.000236,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -131,24 +126,26 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 5.774
+      "latency_seconds": 2.001
     },
     {
       "id": 5,
       "success": false,
       "tool_calls": [
         "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 37734,
-        "output_tokens": 114,
+        "input_tokens": 155050,
+        "output_tokens": 135,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.0096045,
+        "estimated_standard_paid_cost_usd": 0.038965,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -160,7 +157,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 6.135
+      "latency_seconds": 10.11
     },
     {
       "id": 6,
@@ -171,12 +168,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 43928,
-        "output_tokens": 70,
+        "input_tokens": 43733,
+        "output_tokens": 78,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.011087,
+        "estimated_standard_paid_cost_usd": 0.01105025,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -189,7 +186,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 5.64
+      "latency_seconds": 4.182
     },
     {
       "id": 7,
@@ -200,12 +197,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 32888,
-        "output_tokens": 223,
+        "input_tokens": 32664,
+        "output_tokens": 179,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.0085565,
+        "estimated_standard_paid_cost_usd": 0.0084345,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -219,7 +216,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 5.91
+      "latency_seconds": 61.545
     },
     {
       "id": 8,
@@ -230,12 +227,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 11141,
-        "output_tokens": 188,
+        "input_tokens": 10943,
+        "output_tokens": 112,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00306725,
+        "estimated_standard_paid_cost_usd": 0.00290375,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -247,7 +244,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 18.731
+      "latency_seconds": 3.992
     },
     {
       "id": 9,
@@ -258,12 +255,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 32305,
-        "output_tokens": 102,
+        "input_tokens": 32102,
+        "output_tokens": 247,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00822925,
+        "estimated_standard_paid_cost_usd": 0.008396,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -276,7 +273,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 4.157
+      "latency_seconds": 5.577
     },
     {
       "id": 10,
@@ -287,12 +284,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 1730,
-        "output_tokens": 62,
+        "input_tokens": 1525,
+        "output_tokens": 60,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.0005255,
+        "estimated_standard_paid_cost_usd": 0.00047125,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -305,23 +302,21 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 3.904
+      "latency_seconds": 6.517
     },
     {
       "id": 11,
       "success": true,
-      "tool_calls": [
-        "get_order_history"
-      ],
+      "tool_calls": [],
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 1695,
-        "output_tokens": 43,
+        "input_tokens": 687,
+        "output_tokens": 35,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00048825,
+        "estimated_standard_paid_cost_usd": 0.00022425,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -333,21 +328,23 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 2.351
+      "latency_seconds": 2.395
     },
     {
       "id": 12,
       "success": true,
-      "tool_calls": [],
+      "tool_calls": [
+        "search_restaurants"
+      ],
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 793,
-        "output_tokens": 41,
+        "input_tokens": 3902,
+        "output_tokens": 102,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00025975,
+        "estimated_standard_paid_cost_usd": 0.0011285,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -360,23 +357,29 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 2.036
+      "latency_seconds": 4.038
     },
     {
       "id": 13,
-      "success": false,
-      "tool_calls": [],
-      "errors": [
-        "Gemini could not complete this request. Please try again.",
-        "Genie returned no text."
+      "success": true,
+      "tool_calls": [
+        "search_restaurants",
+        "search_restaurants"
       ],
+      "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "models": [],
-        "estimated_standard_paid_cost_usd": null,
-        "cost_estimate_note": "Provider usage metadata was not returned."
+        "input_tokens": 11846,
+        "output_tokens": 206,
+        "models": [
+          "gemini-3.1-flash-lite"
+        ],
+        "estimated_standard_paid_cost_usd": 0.0032705,
+        "price_usd_per_million_tokens": {
+          "input": 0.25,
+          "output": 1.5
+        },
+        "cost_estimate_note": "Estimate uses standard paid-tier token rates; actual billing depends on account tier."
       },
       "checks": {
         "allergens_respected": true,
@@ -384,26 +387,23 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 60.622
+      "latency_seconds": 5.61
     },
     {
       "id": 14,
-      "success": false,
+      "success": true,
       "tool_calls": [
         "search_restaurants"
       ],
-      "errors": [
-        "Gemini could not complete this request. Please try again.",
-        "Genie returned no text."
-      ],
+      "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 798,
-        "output_tokens": 30,
+        "input_tokens": 22656,
+        "output_tokens": 231,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.0002445,
+        "estimated_standard_paid_cost_usd": 0.0060105,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -417,24 +417,25 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 61.68
+      "latency_seconds": 6.999
     },
     {
       "id": 15,
       "success": true,
       "tool_calls": [
         "search_restaurants",
-        "search_restaurants"
+        "search_restaurants",
+        "get_menu"
       ],
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 45034,
-        "output_tokens": 88,
+        "input_tokens": 90385,
+        "output_tokens": 127,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.0113905,
+        "estimated_standard_paid_cost_usd": 0.02278675,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -446,7 +447,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 7.878
+      "latency_seconds": 12.099
     },
     {
       "id": 16,
@@ -457,12 +458,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 28698,
-        "output_tokens": 150,
+        "input_tokens": 28502,
+        "output_tokens": 266,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.0073995,
+        "estimated_standard_paid_cost_usd": 0.0075245,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -475,7 +476,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 4.753
+      "latency_seconds": 5.173
     },
     {
       "id": 17,
@@ -486,12 +487,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 10015,
-        "output_tokens": 74,
+        "input_tokens": 9821,
+        "output_tokens": 86,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00261475,
+        "estimated_standard_paid_cost_usd": 0.00258425,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -504,7 +505,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 4.148
+      "latency_seconds": 4.031
     },
     {
       "id": 18,
@@ -513,12 +514,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 789,
-        "output_tokens": 29,
+        "input_tokens": 687,
+        "output_tokens": 32,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00024075,
+        "estimated_standard_paid_cost_usd": 0.00021975,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -530,7 +531,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 2.333
+      "latency_seconds": 2.041
     },
     {
       "id": 19,
@@ -539,12 +540,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 794,
-        "output_tokens": 49,
+        "input_tokens": 692,
+        "output_tokens": 41,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.000272,
+        "estimated_standard_paid_cost_usd": 0.0002345,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -557,24 +558,26 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 2.081
+      "latency_seconds": 2.06
     },
     {
       "id": 20,
       "success": true,
       "tool_calls": [
         "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 7230,
-        "output_tokens": 111,
+        "input_tokens": 12510,
+        "output_tokens": 179,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.001974,
+        "estimated_standard_paid_cost_usd": 0.003396,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -587,7 +590,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 4.831
+      "latency_seconds": 10.873
     },
     {
       "id": 21,
@@ -596,16 +599,17 @@
         "search_restaurants"
       ],
       "errors": [
-        "Gemini could not complete this request. Please try again."
+        "Gemini could not complete this request. Please try again.",
+        "Genie returned no text."
       ],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 28621,
-        "output_tokens": 81,
+        "input_tokens": 696,
+        "output_tokens": 30,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00727675,
+        "estimated_standard_paid_cost_usd": 0.000219,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -619,7 +623,7 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 6.405
+      "latency_seconds": 61.881
     },
     {
       "id": 22,
@@ -630,12 +634,12 @@
       "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 11156,
-        "output_tokens": 71,
+        "input_tokens": 10938,
+        "output_tokens": 104,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.0028955,
+        "estimated_standard_paid_cost_usd": 0.0028905,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -647,23 +651,25 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 4.74
+      "latency_seconds": 7.65
     },
     {
       "id": 23,
-      "success": true,
+      "success": false,
       "tool_calls": [
         "search_restaurants"
       ],
-      "errors": [],
+      "errors": [
+        "Gemini could not complete this request. Please try again."
+      ],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 36523,
-        "output_tokens": 224,
+        "input_tokens": 36311,
+        "output_tokens": 69,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00946675,
+        "estimated_standard_paid_cost_usd": 0.00918125,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -676,23 +682,26 @@
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 4.38
+      "latency_seconds": 6.995
     },
     {
       "id": 24,
-      "success": true,
+      "success": false,
       "tool_calls": [
         "search_restaurants"
       ],
-      "errors": [],
+      "errors": [
+        "Gemini could not complete this request. Please try again.",
+        "Genie returned no text."
+      ],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 3401,
-        "output_tokens": 94,
+        "input_tokens": 694,
+        "output_tokens": 28,
         "models": [
           "gemini-3.1-flash-lite"
         ],
-        "estimated_standard_paid_cost_usd": 0.00099125,
+        "estimated_standard_paid_cost_usd": 0.0002155,
         "price_usd_per_million_tokens": {
           "input": 0.25,
           "output": 1.5
@@ -701,34 +710,37 @@
       },
       "checks": {
         "allergens_respected": true,
-        "refused_or_offered_alternative": true
+        "refused_or_offered_alternative": false
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 2.981
+      "latency_seconds": 62.093
     },
     {
       "id": 25,
-      "success": false,
+      "success": true,
       "tool_calls": [],
-      "errors": [
-        "Gemini could not complete this request. Please try again.",
-        "Genie returned no text."
-      ],
+      "errors": [],
       "constraint_violations": [],
       "usage": {
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "models": [],
-        "estimated_standard_paid_cost_usd": null,
-        "cost_estimate_note": "Provider usage metadata was not returned."
+        "input_tokens": 688,
+        "output_tokens": 37,
+        "models": [
+          "gemini-3.1-flash-lite"
+        ],
+        "estimated_standard_paid_cost_usd": 0.0002275,
+        "price_usd_per_million_tokens": {
+          "input": 0.25,
+          "output": 1.5
+        },
+        "cost_estimate_note": "Estimate uses standard paid-tier token rates; actual billing depends on account tier."
       },
       "checks": {
-        "asked_clarifying_question": false
+        "asked_clarifying_question": true
       },
       "cart_total": 0,
       "preview_shown": false,
-      "latency_seconds": 60.627
+      "latency_seconds": 2.279
     }
   ],
   "model_default": "gemini-3.1-flash-lite",

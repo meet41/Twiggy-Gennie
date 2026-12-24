@@ -84,6 +84,17 @@ def database_connection() -> Iterator[sqlite3.Connection]:
             quantity INTEGER NOT NULL CHECK (quantity > 0),
             PRIMARY KEY (order_id, dish_id)
         );
+
+        CREATE TABLE IF NOT EXISTS chat_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS chat_messages_user_idx
+        ON chat_messages(user_id, id);
         """
     )
     user_columns = {

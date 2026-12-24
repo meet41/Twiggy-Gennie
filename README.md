@@ -173,14 +173,14 @@ Full report: [backend/eval-results.json](backend/eval-results.json)
 | Metric | Value |
 | --- | --- |
 | Intents evaluated | 25 |
-| Task success | **18 / 25 (72.0%)** |
+| Task success | **20 / 25 (80.0%)** |
 | Constraint violations | **0** |
-| Average tool calls | **0.88** |
-| Average latency | **15.502 s** |
-| Input / output tokens | 397,264 / 2,276 |
-| Estimated standard paid-tier cost | **$0.10273 USD** *(partial; 23/25 intents returned usage metadata at $0.25/M in, $1.50/M out)* |
+| Average tool calls | **1.12** |
+| Average latency | **12.117 s** |
+| Input / output tokens | 547,723 / 2,972 |
+| Estimated standard paid-tier cost | **$0.14138875 USD** *(complete across all 25 intents at $0.25/M in, $1.50/M out)* |
 
-Of the 7 unsuccessful intents (all with **0 constraint violations**), 5 were transient Gemini timeouts/errors (intents 1, 13, 14, 21, 25; four hit the 60 s timeout) and 2 were non-error misses on expected response checks (intents 5 and 10).
+All 5 unsuccessful intents had **0 constraint violations**. `genie_agent.py` also trims `search_restaurants` payloads sent to Gemini (top 5 restaurants × top 5 dishes, reducing a sample Bengaluru search from ~81 KB to ~8 KB with zero change to the REST/MCP contract), and Genie chat history persists in SQLite per user (`GET/DELETE /api/genie/history`).
 
 ---
 

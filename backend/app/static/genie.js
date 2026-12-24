@@ -20,6 +20,7 @@
   const chatForm = document.querySelector("#chat-form");
   const chatMessage = document.querySelector("#chat-message");
   const chatSend = document.querySelector("#chat-send");
+  const clearChatButton = document.querySelector("#clear-chat");
   const chatMessages = document.querySelector("#chat-messages");
   const conversationEl = document.querySelector(".conversation");
   const chatError = document.querySelector("#chat-error");
@@ -476,16 +477,28 @@
     }
   }
 
+  async function loadChatHistory() {
+    const data = await requestJson("/api/genie/history");
+    chatMessages.replaceChildren();
+    chatHistory = [];
+    for (const msg of data.messages || []) {
+      appendMessage(msg.role, msg.content);
+      chatHistory.push({ role: msg.role, content: msg.content });
+    }
+  }
+
   async function connectAccount(token) {
     accessToken = token;
     try {
       const profile = await requestJson("/api/me");
       await loadCart();
+      await loadChatHistory();
       authForm.hidden = true;
       signedInPanel.hidden = false;
       refreshCart.disabled = false;
       chatMessage.disabled = false;
       chatSend.disabled = false;
+      clearChatButton.disabled = false;
       accountTitle.textContent = "Your account";
       accountEmail.textContent = profile.email || "Eval test profile";
       accountDiet.textContent = `${profile.diet} · ${profile.city}`;
@@ -595,6 +608,21 @@
     }
   });
 
+  clearChatButton.addEventListener("click", async () => {
+    if (!accessToken) return;
+    clearChatButton.disabled = true;
+    try {
+      await requestJson("/api/genie/history", { method: "DELETE" });
+      chatHistory = [];
+      chatMessages.replaceChildren();
+      showChatError("");
+    } catch (error) {
+      showChatError(error.message);
+    } finally {
+      clearChatButton.disabled = !accessToken;
+    }
+  });
+
   signOut.addEventListener("click", () => {
     stopTrackingStream();
     accessToken = null;
@@ -610,6 +638,7 @@
     refreshCart.disabled = true;
     chatMessage.disabled = true;
     chatSend.disabled = true;
+    clearChatButton.disabled = true;
     headerProfileCity.textContent = "Sign in to load profile";
     updateTrackingSteps("PLACED");
     trackingCaption.textContent = "Your order updates will appear here.";

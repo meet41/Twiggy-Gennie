@@ -94,10 +94,13 @@
               disabled
             ></textarea>
             <div class="composer-footer">
-              <span>Recent chat turns go to Gemini; order checks stay on Twiggy.</span>
-              <button class="send-button" id="chat-send" type="submit" disabled>
-                Send <span aria-hidden="true">↑</span>
-              </button>
+              <span>Chat turns go to Gemini; recent chat & orders stay in your account.</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="text-button" id="clear-chat" type="button" disabled>Clear chat</button>
+                <button class="send-button" id="chat-send" type="submit" disabled>
+                  Send <span aria-hidden="true">↑</span>
+                </button>
+              </div>
             </div>
           </form>
         </section>

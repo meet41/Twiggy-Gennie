@@ -210,3 +210,35 @@ def test_order_history_returns_usual_dishes_and_events_stream_completes(
     assert "event: status" in events_response.text
     assert "CANCELLED" in events_response.text
     assert "event: done" in events_response.text
+
+
+def test_genie_chat_history_persists_per_user_and_can_be_cleared(
+    monkeypatch, tmp_path
+) -> None:
+    token = create_eval_token(monkeypatch, tmp_path)
+    other_token = create_eval_token(monkeypatch, tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-used")
+
+    async def fake_stream(request, profile, tool_declarations, execute_tool):
+        yield {"event": "text", "text": "Here is a spicy veg option."}
+
+    monkeypatch.setattr("app.main.stream_genie_turn", fake_stream)
+    headers = {"Authorization": f"Bearer {token}"}
+    other_headers = {"Authorization": f"Bearer {other_token}"}
+
+    chat_response = client.post(
+        "/api/genie/chat",
+        headers=headers,
+        json={"message": "Find something spicy.", "history": []},
+    )
+    assert chat_response.status_code == 200
+
+    history = client.get("/api/genie/history", headers=headers).json()["messages"]
+    assert [(m["role"], m["content"]) for m in history] == [
+        ("user", "Find something spicy."),
+        ("assistant", "Here is a spicy veg option."),
+    ]
+    assert client.get("/api/genie/history", headers=other_headers).json()["messages"] == []
+
+    assert client.delete("/api/genie/history", headers=headers).status_code == 200
+    assert client.get("/api/genie/history", headers=headers).json()["messages"] == []

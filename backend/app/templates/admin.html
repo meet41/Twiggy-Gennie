@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Twiggy Genie — Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/genie.css') }}">
+    <style>
+      .admin-shell { width: min(1240px, 100%); margin: 0 auto; padding: 0 28px 40px; }
+      .admin-card { margin-top: 20px; padding: 20px; border: 1px solid #e7ebe5; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+      .admin-auth { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .admin-auth input { flex: 1 1 260px; min-height: 38px; padding: 8px 12px; border: 1px solid #e2e7e1; border-radius: 8px; font-size: 12px; }
+      .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+      .stat-tile { padding: 14px 16px; border: 1px solid #e7eee6; border-radius: 12px; background: #f8fbf7; }
+      .stat-tile span { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .stat-tile strong { display: block; margin-top: 6px; font-size: 22px; color: var(--ink); }
+      .admin-table-wrap { overflow-x: auto; margin-top: 12px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { padding: 9px 10px; border-bottom: 1px solid #eef1ec; text-align: left; vertical-align: top; }
+      th { color: #5f6d63; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+      .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; background: var(--green-soft); color: var(--green); }
+      .pill.eval { background: #f1f3f0; color: #647168; }
+      .pill.cancelled { background: #fbeae7; color: #a84231; }
+      .admin-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+      .admin-error { margin: 10px 0 0; color: #b34535; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="admin-shell">
+      <header class="topbar">
+        <a class="brand" href="/genie">
+          <span class="brand-mark" aria-hidden="true">t</span>
+          <span>
+            <strong>twiggy</strong>
+            <span class="brand-subtitle">ADMIN</span>
+          </span>
+        </a>
+        <div class="topbar-right">
+          <a class="city-chip" href="/genie" style="text-decoration:none">Back to Genie</a>
+        </div>
+      </header>
+
+      <section class="admin-card">
+        <p class="eyebrow">READ-ONLY DATABASE INSPECTOR</p>
+        <h1 style="margin-bottom:8px">Admin overview</h1>
+        <form id="admin-form" class="admin-auth">
+          <input id="admin-key" type="password" placeholder="Enter ADMIN_API_KEY" autocomplete="off" required>
+          <button class="primary-button" type="submit" style="margin-top:0;padding:0 18px">Load data</button>
+          <button class="secondary-button" id="admin-refresh" type="button" style="width:auto;padding:0 14px" hidden>Refresh</button>
+        </form>
+        <p class="admin-note">
+          Passwords, session tokens, and confirmation IDs are one-way hashed and never displayed.
+        </p>
+        <p class="admin-error" id="admin-error" hidden></p>
+      </section>
+
+      <div id="admin-content" hidden>
+        <section class="admin-stats" id="admin-stats"></section>
+
+        <section class="admin-card">
+          <p class="eyebrow">ACCOUNTS & PROFILES</p>
+          <h2>Users</h2>
+          <div class="admin-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Email / ID</th>
+                  <th>Diet</th>
+                  <th>Allergens</th>
+                  <th>City</th>
+                  <th>Budget</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="users-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <p class="eyebrow">OPEN BASKETS</p>
+          <h2>Active carts</h2>
+          <div class="admin-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Dish</th>
+                  <th>Qty</th>
+                  <th>Line total</th>
+                </tr>
+              </thead>
+              <tbody id="carts-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <p class="eyebrow">HISTORY & LIFECYCLE</p>
+          <h2>Orders</h2>
+          <div class="admin-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>User</th>
+                  <th>Status</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const form = document.querySelector("#admin-form");
+        const keyInput = document.querySelector("#admin-key");
+        const refreshButton = document.querySelector("#admin-refresh");
+        const errorEl = document.querySelector("#admin-error");
+        const contentEl = document.querySelector("#admin-content");
+        const statsEl = document.querySelector("#admin-stats");
+        const usersBody = document.querySelector("#users-body");
+        const cartsBody = document.querySelector("#carts-body");
+        const ordersBody = document.querySelector("#orders-body");
+
+        let adminKey = "";
+        const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+
+        function td(text) {
+          const cell = document.createElement("td");
+          cell.textContent = text;
+          return cell;
+        }
+
+        function pill(text, cls = "") {
+          const span = document.createElement("span");
+          span.className = `pill ${cls}`.trim();
+          span.textContent = text;
+          const cell = document.createElement("td");
+          cell.append(span);
+          return cell;
+        }
+
+        function emptyRow(tbody, cols, message) {
+          const tr = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = cols;
+          cell.textContent = message;
+          cell.style.color = "#89938b";
+          tr.append(cell);
+          tbody.append(tr);
+        }
+
+        function render(data) {
+          statsEl.replaceChildren();
+          const statPairs = [
+            ["Total users", data.stats.users],
+            ["Registered", data.stats.registered_users],
+            ["Eval users", data.stats.eval_users],
+            ["Active sessions", data.stats.active_sessions],
+            ["Cart lines", data.stats.cart_lines],
+            ["Orders", data.stats.orders],
+            ["Gross value", money.format(data.stats.gross_order_value)],
+          ];
+          for (const [label, value] of statPairs) {
+            const tile = document.createElement("div");
+            tile.className = "stat-tile";
+            const k = document.createElement("span");
+            k.textContent = label;
+            const v = document.createElement("strong");
+            v.textContent = String(value);
+            tile.append(k, v);
+            statsEl.append(tile);
+          }
+
+          usersBody.replaceChildren();
+          if (data.users.length === 0) {
+            emptyRow(usersBody, 7, "No users yet.");
+          } else {
+            for (const u of data.users) {
+              const tr = document.createElement("tr");
+              tr.append(
+                pill(u.account_type, u.account_type === "eval" ? "eval" : ""),
+                td(u.email || `${u.id.slice(0, 8)}…`),
+                td(u.diet),
+                td(u.allergens.length ? u.allergens.join(", ") : "—"),
+                td(u.city),
+                td(money.format(u.budget)),
+                td(u.created_at),
+              );
+              usersBody.append(tr);
+            }
+          }
+
+          cartsBody.replaceChildren();
+          if (data.carts.length === 0) {
+            emptyRow(cartsBody, 4, "No active cart items.");
+          } else {
+            for (const c of data.carts) {
+              const tr = document.createElement("tr");
+              tr.append(
+                td(c.email || `${c.user_id.slice(0, 8)}…`),
+                td(`${c.dish_name} (${c.dish_id})`),
+                td(String(c.quantity)),
+                td(money.format(c.line_total)),
+              );
+              cartsBody.append(tr);
+            }
+          }
+
+          ordersBody.replaceChildren();
+          if (data.orders.length === 0) {
+            emptyRow(ordersBody, 6, "No orders yet.");
+          } else {
+            for (const o of data.orders) {
+              const tr = document.createElement("tr");
+              const itemsText = o.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(", ");
+              tr.append(
+                td(`${o.id.slice(0, 8)}…`),
+                td(o.email || `${o.user_id.slice(0, 8)}…`),
+                pill(o.status, o.status === "CANCELLED" ? "cancelled" : ""),
+                td(itemsText || "—"),
+                td(money.format(o.total)),
+                td(o.created_at),
+              );
+              ordersBody.append(tr);
+            }
+          }
+
+          contentEl.hidden = false;
+          refreshButton.hidden = false;
+        }
+
+        async function load() {
+          errorEl.hidden = true;
+          try {
+            const response = await fetch("/api/admin/overview", {
+              headers: { "X-Admin-Key": adminKey },
+            });
+            const body = await response.json();
+            if (!response.ok) {
+              throw new Error(body.detail || "Unable to load admin data.");
+            }
+            render(body);
+          } catch (error) {
+            errorEl.textContent = error.message;
+            errorEl.hidden = false;
+          }
+        }
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          adminKey = keyInput.value.trim();
+          if (!adminKey) return;
+          await load();
+        });
+        refreshButton.addEventListener("click", load);
+      })();
+    </script>
+  </body>
+</html>

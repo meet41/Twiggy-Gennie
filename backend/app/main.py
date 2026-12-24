@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import secrets
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -24,6 +25,7 @@ from pwdlib import PasswordHash
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.admin import get_admin_overview
 from app.carts import add_cart_item, get_cart_items, remove_cart_item
 from app.catalog import Catalog
 from app.genie_agent import (
@@ -209,6 +211,42 @@ def genie_page(request: Request) -> HTMLResponse:
         name="genie.html",
         context={},
     )
+
+
+def require_admin(request: Request) -> None:
+    expected_key = os.environ.get("ADMIN_API_KEY", "").strip()
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin endpoint is disabled. Set ADMIN_API_KEY to enable it.",
+        )
+
+    provided_key = request.headers.get("X-Admin-Key", "").strip()
+    if not provided_key:
+        authorization = request.headers.get("Authorization", "")
+        scheme, separator, token = authorization.partition(" ")
+        if separator and scheme.casefold() == "bearer":
+            provided_key = token.strip()
+
+    if not provided_key or not secrets.compare_digest(provided_key, expected_key):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid admin key is required.",
+        )
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={},
+    )
+
+
+@app.get("/api/admin/overview")
+def admin_overview(_: None = Depends(require_admin)) -> dict[str, Any]:
+    return get_admin_overview(catalog.dishes)
 
 
 @app.post("/api/eval/token", response_model=EvalTokenResponse)

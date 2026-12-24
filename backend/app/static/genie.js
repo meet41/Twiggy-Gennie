@@ -21,6 +21,7 @@
   const chatMessage = document.querySelector("#chat-message");
   const chatSend = document.querySelector("#chat-send");
   const chatMessages = document.querySelector("#chat-messages");
+  const conversationEl = document.querySelector(".conversation");
   const chatError = document.querySelector("#chat-error");
   const toolTrace = document.querySelector("#tool-trace");
   const traceState = document.querySelector("#trace-state");
@@ -144,6 +145,12 @@
     });
   }
 
+  function scrollConversationToBottom() {
+    if (conversationEl) {
+      conversationEl.scrollTop = conversationEl.scrollHeight;
+    }
+  }
+
   function appendMessage(role, text) {
     const message = document.createElement("div");
     message.className = `chat-message ${role}`;
@@ -153,6 +160,7 @@
       message.textContent = text;
     }
     chatMessages.append(message);
+    scrollConversationToBottom();
     return message;
   }
 
@@ -428,6 +436,7 @@
           }
           activeAssistantText += data.text;
           setFormattedText(activeAssistantMessage, activeAssistantText);
+          scrollConversationToBottom();
         } else if (eventName === "tool_call") {
           appendTrace(data.name, "calling tool", data.arguments);
         } else if (eventName === "tool_result") {

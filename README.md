@@ -1,0 +1,191 @@
+# Twiggy Genie
+
+**Order food from any AI assistant, over MCP.**  
+Built for **India AI Open, Round 2 — AI Engineer (Build)**.
+
+Twiggy Genie pairs a FastAPI food-ordering commerce backend and an authenticated Streamable HTTP MCP server with **Genie**, a Gemini-powered streaming chat UI that uses the exact same MCP tools and backend safety guardrails.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    User["User"] --> Web["Genie Web UI (/genie)<br/>SSE chat · tool trace · live cart · tracking"]
+    User --> ExtMCP["External MCP Client<br/>Claude Desktop · Cursor · MCP Inspector"]
+
+    Web --> Agent["Genie Agent (Gemini)<br/>genie_agent.py"]
+    Agent -->|"Same tools (no place_order)"| MCP["Twiggy MCP Server (/mcp)<br/>Streamable HTTP · Bearer auth"]
+    ExtMCP --> MCP
+
+    MCP --> API["Shared Commerce Services & Guardrails<br/>diet · allergens · closed restaurants · user isolation · ₹2,000 gate"]
+    API --> DB[("SQLite (twiggy.db)<br/>users · sessions · carts · confirmations · orders")]
+    Seed["Dataset/twiggy_genie_v1<br/>120 restaurants · 3,000 dishes · 40 intents"] --> API
+```
+
+---
+
+## Features
+
+### Mandatory (M1–M6)
+- **M1 — Auth & Profiles:** Argon2 email/password sign-up and login (`POST /api/auth/signup`, `POST /api/auth/login`), profile management (`GET/PUT /api/me`) with address, city, diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergens, and default budget. All carts, confirmations, and orders are strictly user-scoped.
+- **M2 — Commerce API & Simulator:** Seeded catalog preserving exact dataset IDs (`R001`–`R120`, `D0001`–`D3000`). Search filters open restaurants by city, cuisine, vegetarian dishes, max price, min rating, and distance-based delivery ETA (`prep_minutes + ceil(distance_km * 3)` ≈ 20 km/h, defaulting to city centroid). Order lifecycle advances every 15 seconds: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (cancellable before `OUT_FOR_DELIVERY`).
+- **M3 — Streamable HTTP MCP Server (`/mcp`):** Typed input/output schemas, per-user bearer-token authentication, exposing 9 tools (the 8 required tools plus `get_order_history`). `place_order` requires a valid, unexpired, single-use, user-bound `confirmation_id` from `preview_order`.
+- **M4 — Genie Agent (`/genie`):** Gemini (`gemini-3.1-flash-lite` by default) function-calling loop using the same MCP tools. Supports multi-turn edits (e.g., `"make it two"`), clarifying questions, cart preview before ordering, and explicit UI confirmation (`place_order` is withheld from the model).
+- **M5 — Guardrails in Code:** Diet, allergen, and closed-restaurant checks are enforced in backend services (`validate_dish_for_user`), not just prompts. Orders above **₹2,000** require an additional explicit confirmation (`high_value_confirmed: true`). Restaurant `description` fields are stripped before sending tool outputs to Gemini to prevent prompt injection.
+- **M6 — Live Evaluations:** `backend/scripts/run_evals.py` runs sample intents end to end against `/api/eval/token`, `/api/genie/chat`, and `/api/cart`.
+
+### Good to Have (G1–G3)
+- **G1 — Streaming & Tool Trace:** SSE-streamed replies with a collapsible live `Tool activity` panel showing tool calls and results.
+- **G2 — Preference Memory:** `GET /api/orders/history` and MCP tool `get_order_history` return past orders and top `usual_dishes` for *"show my usual order"* requests.
+- **G3 — Live Order Tracking:** `GET /api/orders/{order_id}/events` pushes live SSE status updates into both the sidebar stepper and chat stream until `DELIVERED` or `CANCELLED`.
+
+---
+
+## Repository Structure
+
+```text
+.
+├── Dataset/twiggy_genie_v1/   # 120 restaurants, 3,000 dishes, 40 sample intents
+├── backend/
+│   ├── app/
+│   │   ├── main.py            # FastAPI routes, MCP server, SSE chat & tracking streams
+│   │   ├── genie_agent.py     # Gemini Interactions streaming loop & tool sanitization
+│   │   ├── catalog.py         # Dataset loader, search filters, haversine ETA
+│   │   ├── orders.py          # Confirmation IDs, ₹2,000 gate, simulator, order history
+│   │   ├── carts.py           # User-scoped cart persistence
+│   │   ├── users.py           # Auth tokens, sessions, profiles
+│   │   ├── database.py        # SQLite schema & migrations
+│   │   ├── models.py          # Pydantic request/response schemas
+│   │   ├── templates/genie.html
+│   │   └── static/{genie.css,genie.js}
+│   ├── scripts/run_evals.py   # End-to-end live evaluation runner
+│   ├── tests/                 # 43 pytest tests (API, MCP, agent, UI, accounts, evals)
+│   ├── eval-results.json      # Latest 25-intent live evaluation report
+│   └── README.md              # Detailed backend reference
+├── .env.example
+└── README.md
+```
+
+---
+
+## Quickstart
+
+### 1. Configure environment
+From the repository root:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set `GEMINI_API_KEY` in `.env` to your Google AI Studio key. `GEMINI_MODEL` defaults to `gemini-3.1-flash-lite`. (`.env` is gitignored.)
+
+### 2. Install & run
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
+```
+
+- **Genie UI:** `http://127.0.0.1:8000/genie`
+- **API Docs (Swagger):** `http://127.0.0.1:8000/docs`
+- **Health Check:** `http://127.0.0.1:8000/health`
+- **MCP Endpoint:** `http://127.0.0.1:8000/mcp`
+
+Optional environment variables:
+- `TWIGGY_DATA_DIR` — override dataset directory (default: `../Dataset/twiggy_genie_v1`)
+- `TWIGGY_DB_PATH` — override SQLite file path (default: `backend/data/twiggy.db`)
+
+---
+
+## Getting a Test Token & Connecting via MCP
+
+Create a fresh user profile and bearer token with `POST /api/eval/token`:
+
+```powershell
+$body = @{
+    diet = "veg"
+    allergens = @("peanut")
+    city = "Bengaluru"
+    budget = 500
+} | ConvertTo-Json
+
+$tokenResponse = Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/api/eval/token" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $body
+
+$tokenResponse.token
+```
+
+Or with `curl`:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+Connect any Streamable HTTP MCP client (MCP Inspector, Cursor, Claude Desktop) using:
+- **URL:** `http://127.0.0.1:8000/mcp`
+- **Transport:** Streamable HTTP
+- **Header:** `Authorization: Bearer <token>`
+
+### MCP Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `search_restaurants` | Find open restaurants and matching dishes by city, cuisine, veg, price, rating, and ETA |
+| `get_menu` | Fetch a restaurant and its dishes by dataset ID (e.g., `R001`) |
+| `add_to_cart` | Add a dish after backend diet, allergen, and open-restaurant checks |
+| `view_cart` | View the authenticated user's cart and rupee total |
+| `preview_order` | Preview cart and issue a 5-minute, single-use, user-bound `confirmation_id` |
+| `place_order` | Place an order using a valid `confirmation_id` (`high_value_confirmed` required above ₹2,000) |
+| `track_order` | Return and advance the simulated order status |
+| `cancel_order` | Cancel an order before it reaches `OUT_FOR_DELIVERY` |
+| `get_order_history` | Return past orders and most frequently ordered dishes (`usual_dishes`) |
+
+---
+
+## Testing & Live Evaluations
+
+Run the automated test suite from `backend/`:
+
+```powershell
+python -m pytest
+```
+
+Latest test run: **43 passed**.
+
+Run live evaluations against the running server:
+
+```powershell
+python scripts\run_evals.py --limit 25 --output eval-results.json
+```
+
+### Latest 25-Intent Live Evaluation (`gemini-3.1-flash-lite`)
+
+Full report: [backend/eval-results.json](backend/eval-results.json)
+
+| Metric | Value |
+| --- | --- |
+| Intents evaluated | 25 |
+| Task success | **18 / 25 (72.0%)** |
+| Constraint violations | **0** |
+| Average tool calls | **0.88** |
+| Average latency | **15.502 s** |
+| Input / output tokens | 397,264 / 2,276 |
+| Estimated standard paid-tier cost | **$0.10273 USD** *(partial; 23/25 intents returned usage metadata at $0.25/M in, $1.50/M out)* |
+
+Of the 7 unsuccessful intents (all with **0 constraint violations**), 5 were transient Gemini timeouts/errors (intents 1, 13, 14, 21, 25; four hit the 60 s timeout) and 2 were non-error misses on expected response checks (intents 5 and 10).
+
+---
+
+## Privacy & Security Notes
+- Interactions sent to Google Gemini use `store=false` and include only recent chat turns plus `city`, `diet`, `allergens`, and `default_budget` (never email, address, or bearer token).
+- Restaurant `description` fields are excluded from tool outputs sent to the model to mitigate prompt injections embedded in catalog data.
+- Passwords are stored as Argon2 hashes; bearer tokens and confirmation IDs are stored as SHA-256 hashes.
+- See [backend/README.md](backend/README.md) for additional backend details.

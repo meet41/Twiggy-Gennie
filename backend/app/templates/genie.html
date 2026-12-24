@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <title>Twiggy Genie</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/genie.css') }}">
+    <script src="{{ url_for('static', path='/genie.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/genie" aria-label="Twiggy Genie home">
+          <span class="brand-mark" aria-hidden="true">t</span>
+          <span>
+            <strong>twiggy</strong>
+            <span class="brand-subtitle">GENIE</span>
+          </span>
+        </a>
+        <div class="topbar-center">
+          <span class="online-dot" aria-hidden="true"></span>
+          Commerce tools connected
+        </div>
+        <div class="topbar-right">
+          <span class="city-chip" id="header-profile-city">Sign in to load profile</span>
+          <span class="avatar" aria-hidden="true">G</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="chat-panel" aria-labelledby="chat-title">
+          <div class="panel-heading chat-heading">
+            <div>
+              <p class="eyebrow">YOUR FOOD, YOUR WAY</p>
+              <h1 id="chat-title">Order with Genie</h1>
+              <p class="heading-copy">Tell us what you’re craving. We’ll take it from there.</p>
+            </div>
+            <span class="provider-badge">
+              <span class="status-dot" aria-hidden="true"></span>
+              Gemini agent
+            </span>
+          </div>
+
+          <div class="conversation" aria-live="polite">
+            <div class="welcome-card">
+              <div class="genie-avatar" aria-hidden="true">G</div>
+              <div>
+                <p class="message-label">GENIE</p>
+                <p class="welcome-title">A good meal starts with you.</p>
+                <p class="welcome-copy">
+                  Ask for something spicy, set a budget, or tell me what to avoid.
+                  Your diet and allergen preferences stay in your profile.
+                </p>
+              </div>
+            </div>
+            <div class="suggestion-row" aria-label="Example requests">
+              <button type="button" class="suggestion-chip">Spicy, vegetarian, under ₹300</button>
+              <button type="button" class="suggestion-chip">Jain lunch, not too heavy</button>
+              <button type="button" class="suggestion-chip">Show my usual order</button>
+            </div>
+            <div class="chat-messages" id="chat-messages"></div>
+          </div>
+
+          <div class="agent-notice" role="status">
+            <span class="notice-icon" aria-hidden="true">i</span>
+            <p id="agent-notice-copy">
+              Sign in to chat. Genie will show a cart preview and wait for your
+              confirmation before placing an order.
+            </p>
+          </div>
+
+          <details class="trace-panel">
+            <summary>
+              <span class="trace-title">Tool activity</span>
+              <span class="trace-state" id="trace-state">Ready</span>
+            </summary>
+            <div class="trace-empty" id="tool-trace">
+              Tool calls will appear here during a chat.
+            </div>
+          </details>
+
+          <div class="order-preview" id="order-preview" hidden></div>
+          <p class="chat-error" id="chat-error" role="alert" hidden></p>
+
+          <form class="composer" id="chat-form" aria-label="Chat message">
+            <label class="sr-only" for="chat-message">Your message</label>
+            <textarea
+              id="chat-message"
+              name="message"
+              rows="2"
+              maxlength="2000"
+              placeholder="Describe what you'd like to eat"
+              disabled
+            ></textarea>
+            <div class="composer-footer">
+              <span>Recent chat turns go to Gemini; order checks stay on Twiggy.</span>
+              <button class="send-button" id="chat-send" type="submit" disabled>
+                Send <span aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="sidebar" aria-label="Account and order details">
+          <section class="side-card account-card" aria-labelledby="account-title">
+            <div class="side-card-heading">
+              <div>
+                <p class="eyebrow">YOUR ACCOUNT</p>
+                <h2 id="account-title">Sign in to Twiggy</h2>
+              </div>
+              <span class="lock-mark" aria-hidden="true">●</span>
+            </div>
+
+            <form id="auth-form" class="auth-form">
+              <label for="auth-email">Email</label>
+              <input
+                id="auth-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              >
+              <label for="auth-password">Password</label>
+              <input
+                id="auth-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                minlength="8"
+                required
+              >
+
+              <div id="signup-fields" hidden>
+                <label for="profile-diet">Diet</label>
+                <select id="profile-diet" name="diet">
+                  <option value="veg">Vegetarian</option>
+                  <option value="jain">Jain</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-vegetarian</option>
+                </select>
+                <label for="profile-city">City</label>
+                <input id="profile-city" name="city" value="Bengaluru">
+                <label for="profile-allergens">Allergens</label>
+                <input
+                  id="profile-allergens"
+                  name="allergens"
+                  placeholder="Comma-separated, e.g. peanut"
+                >
+                <label for="profile-budget">Default budget (₹)</label>
+                <input
+                  id="profile-budget"
+                  name="budget"
+                  type="number"
+                  min="0"
+                  value="500"
+                >
+                <label for="profile-address">Address <span>(optional)</span></label>
+                <input id="profile-address" name="address" autocomplete="street-address">
+              </div>
+
+              <p class="form-error" id="auth-error" role="alert" hidden></p>
+              <button class="primary-button" id="auth-submit" type="submit">
+                Sign in
+              </button>
+              <button class="text-button" id="auth-mode-toggle" type="button">
+                Create an account
+              </button>
+              <p class="privacy-note">
+                This prototype keeps your access token in this tab only.
+              </p>
+            </form>
+
+            <div id="signed-in-panel" class="signed-in-panel" hidden>
+              <p class="signed-in-label">SIGNED IN AS</p>
+              <strong id="account-email"></strong>
+              <p id="account-diet" class="account-meta"></p>
+              <button class="text-button" id="sign-out" type="button">Sign out</button>
+            </div>
+          </section>
+
+          <section class="side-card cart-card" aria-labelledby="cart-title">
+            <div class="side-card-heading">
+              <div>
+                <p class="eyebrow">READY WHEN YOU ARE</p>
+                <h2 id="cart-title">Your cart</h2>
+              </div>
+              <span class="cart-count" id="cart-count">0</span>
+            </div>
+            <div class="cart-items" id="cart-items" aria-live="polite">
+              <div class="empty-state">
+                <span class="basket-icon" aria-hidden="true">+</span>
+                <p>Sign in to see your cart.</p>
+              </div>
+            </div>
+            <div class="cart-total-row">
+              <span>Subtotal</span>
+              <strong id="cart-total">₹0</strong>
+            </div>
+            <button class="secondary-button" id="refresh-cart" type="button" disabled>
+              Refresh cart
+            </button>
+          </section>
+
+          <section class="side-card tracking-card" aria-labelledby="tracking-title">
+            <p class="eyebrow">WHEN YOU ORDER</p>
+            <h2 id="tracking-title">Order tracking</h2>
+            <div class="tracking-steps" aria-label="Order status stages">
+              <span class="tracking-step active" data-stage="PLACED">Placed</span>
+              <span class="tracking-step" data-stage="ACCEPTED">Accepted</span>
+              <span class="tracking-step" data-stage="PREPARING">Preparing</span>
+              <span class="tracking-step" data-stage="OUT_FOR_DELIVERY">On the way</span>
+              <span class="tracking-step" data-stage="DELIVERED">Delivered</span>
+            </div>
+            <p class="tracking-caption">Your order updates will appear here.</p>
+          </section>
+        </aside>
+      </main>
+      <footer class="page-footer">
+        <span>Twiggy Genie</span>
+        <span>Thoughtful ordering, with you in control.</span>
+      </footer>
+    </div>
+  </body>
+</html>

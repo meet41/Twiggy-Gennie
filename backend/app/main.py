@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -17,6 +18,7 @@ from google.genai.errors import APIError
 from mcp import Client
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field
 from pwdlib import PasswordHash
 from starlette.responses import JSONResponse, StreamingResponse
@@ -879,7 +881,33 @@ async def confirm_genie_order(
         mcp_user_context.reset(context_token)
 
 
+def _build_mcp_transport_security() -> TransportSecuritySettings | None:
+    raw_hosts = os.environ.get("MCP_ALLOWED_HOSTS", "")
+    hosts = [host.strip() for host in raw_hosts.split(",") if host.strip()]
+    render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    if render_hostname and render_hostname not in hosts:
+        hosts.append(render_hostname)
+    if not hosts:
+        return None
+
+    allowed_hosts = ["127.0.0.1:*", "localhost:*", "[::1]:*", *hosts]
+    allowed_origins = [
+        "http://127.0.0.1:*",
+        "http://localhost:*",
+        "http://[::1]:*",
+        *(f"https://{host}" for host in hosts),
+    ]
+    return TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    )
+
+
 app.mount(
     "/mcp",
-    mcp_server.streamable_http_app(streamable_http_path="/"),
+    mcp_server.streamable_http_app(
+        streamable_http_path="/",
+        transport_security=_build_mcp_transport_security(),
+    ),
 )

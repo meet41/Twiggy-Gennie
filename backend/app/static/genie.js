@@ -21,6 +21,8 @@
   const chatMessage = document.querySelector("#chat-message");
   const chatSend = document.querySelector("#chat-send");
   const clearChatButton = document.querySelector("#clear-chat");
+  const voiceInputButton = document.querySelector("#voice-input");
+  const voiceOutputButton = document.querySelector("#voice-output");
   const chatMessages = document.querySelector("#chat-messages");
   const welcomeCard = document.querySelector("#welcome-card");
   const suggestionRow = document.querySelector("#suggestion-row");
@@ -38,6 +40,31 @@
   let activeAssistantText = "";
   let thinkingIndicator = null;
   let trackingAbortController = null;
+  let voiceOutputEnabled = false;
+  let speechRecognition = null;
+  let isListening = false;
+
+  const SpeechRecognitionCtor =
+    window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const speechSynth = "speechSynthesis" in window ? window.speechSynthesis : null;
+
+  function stopSpeaking() {
+    if (speechSynth) {
+      speechSynth.cancel();
+    }
+  }
+
+  function speakText(text) {
+    if (!voiceOutputEnabled || !speechSynth || !text) {
+      return;
+    }
+    stopSpeaking();
+    const clean = String(text).replace(/\*\*/g, "").trim();
+    if (!clean) return;
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = "en-IN";
+    speechSynth.speak(utterance);
+  }
 
   const ORDER_STAGE_ORDER = [
     "PLACED",
@@ -536,6 +563,7 @@
           role: "assistant",
           content: activeAssistantText,
         });
+        speakText(activeAssistantText);
       }
     } catch (error) {
       removeThinkingIndicator();
@@ -681,7 +709,78 @@
     });
   }
 
+  if (voiceInputButton && SpeechRecognitionCtor) {
+    voiceInputButton.hidden = false;
+    speechRecognition = new SpeechRecognitionCtor();
+    speechRecognition.lang = "en-IN";
+    speechRecognition.interimResults = false;
+    speechRecognition.maxAlternatives = 1;
+
+    speechRecognition.addEventListener("start", () => {
+      isListening = true;
+      voiceInputButton.classList.add("listening");
+      voiceInputButton.setAttribute("aria-pressed", "true");
+      voiceInputButton.title = "Listening… click to stop";
+    });
+
+    speechRecognition.addEventListener("end", () => {
+      isListening = false;
+      voiceInputButton.classList.remove("listening");
+      voiceInputButton.setAttribute("aria-pressed", "false");
+      voiceInputButton.title = "Speak your order";
+    });
+
+    speechRecognition.addEventListener("result", (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      if (transcript) {
+        chatMessage.value = chatMessage.value
+          ? `${chatMessage.value.trim()} ${transcript}`
+          : transcript;
+        chatMessage.focus();
+      }
+    });
+
+    speechRecognition.addEventListener("error", (event) => {
+      if (event.error && event.error !== "aborted" && event.error !== "no-speech") {
+        showChatError(`Voice input error: ${event.error}.`);
+      }
+    });
+
+    voiceInputButton.addEventListener("click", () => {
+      if (!accessToken) {
+        showChatError("Sign in to use voice ordering.");
+        return;
+      }
+      if (isListening) {
+        speechRecognition.stop();
+      } else {
+        stopSpeaking();
+        showChatError("");
+        try {
+          speechRecognition.start();
+        } catch (_err) {
+          // Ignore duplicate start calls while recognition is winding down.
+        }
+      }
+    });
+  }
+
+  if (voiceOutputButton && speechSynth) {
+    voiceOutputButton.hidden = false;
+    voiceOutputButton.addEventListener("click", () => {
+      voiceOutputEnabled = !voiceOutputEnabled;
+      voiceOutputButton.setAttribute("aria-pressed", String(voiceOutputEnabled));
+      voiceOutputButton.title = voiceOutputEnabled
+        ? "Voice replies on (click to mute)"
+        : "Read replies aloud";
+      if (!voiceOutputEnabled) {
+        stopSpeaking();
+      }
+    });
+  }
+
   signOut.addEventListener("click", () => {
+    stopSpeaking();
     stopTrackingStream();
     sessionStorage.removeItem(TOKEN_KEY);
     accessToken = null;

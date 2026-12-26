@@ -7,7 +7,7 @@ from app.database import database_connection
 from app.main import app
 
 client = TestClient(app)
-PASSWORD = "correct-horse-battery"
+PASSWORD = "Correct-horse-1!"
 PROFILE = {
     "diet": "veg",
     "allergens": ["peanut"],

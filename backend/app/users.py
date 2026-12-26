@@ -12,6 +12,7 @@ from app.models import EvalProfile, ProfileUpdate, SignUpRequest, UserProfile
 class StoredUser(TypedDict):
     user_id: str
     email: str | None
+    name: str | None
     diet: str
     allergens: list[str]
     city: str
@@ -31,6 +32,7 @@ def _user_from_row(row: sqlite3.Row) -> StoredUser:
     return {
         "user_id": row["id"],
         "email": row["email"],
+        "name": row["name"],
         "diet": row["diet"],
         "allergens": json.loads(row["allergens_json"]),
         "city": row["city"],
@@ -48,12 +50,13 @@ def create_eval_user(profile: EvalProfile) -> str:
         connection.execute(
             """
             INSERT INTO users
-                (id, token_hash, diet, allergens_json, city, budget, address)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                (id, token_hash, name, diet, allergens_json, city, budget, address)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 user_id,
                 token_hash,
+                profile.name.strip() if profile.name else None,
                 profile.diet,
                 json.dumps(profile.allergens),
                 profile.city,
@@ -82,16 +85,17 @@ def create_registered_user(request: SignUpRequest, hashed_password: str) -> str:
         connection.execute(
             """
             INSERT INTO users (
-                id, token_hash, email, password_hash, diet, allergens_json,
+                id, token_hash, email, password_hash, name, diet, allergens_json,
                 city, budget, address
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 user_id,
                 _token_hash(token),
                 email,
                 hashed_password,
+                request.name.strip() if request.name else None,
                 request.diet,
                 json.dumps(request.allergens),
                 request.city,
@@ -121,7 +125,7 @@ def get_account_for_email(email: str) -> tuple[StoredUser, str] | None:
     with database_connection() as connection:
         row = connection.execute(
             """
-            SELECT id, email, password_hash, diet, allergens_json, city,
+            SELECT id, email, name, password_hash, diet, allergens_json, city,
                 budget, address
             FROM users
             WHERE email = ?
@@ -139,11 +143,11 @@ def get_user_for_token(token: str) -> StoredUser | None:
     with database_connection() as connection:
         row = connection.execute(
             """
-            SELECT id, email, diet, allergens_json, city, budget, address
+            SELECT id, email, name, diet, allergens_json, city, budget, address
             FROM users
             WHERE token_hash = ?
             UNION ALL
-            SELECT users.id, users.email, users.diet, users.allergens_json,
+            SELECT users.id, users.email, users.name, users.diet, users.allergens_json,
                 users.city, users.budget, users.address
             FROM users
             JOIN user_sessions ON user_sessions.user_id = users.id
@@ -164,10 +168,11 @@ def update_user_profile(user_id: str, profile: ProfileUpdate) -> None:
         connection.execute(
             """
             UPDATE users
-            SET diet = ?, allergens_json = ?, city = ?, budget = ?, address = ?
+            SET name = ?, diet = ?, allergens_json = ?, city = ?, budget = ?, address = ?
             WHERE id = ?
             """,
             (
+                profile.name.strip() if profile.name else None,
                 profile.diet,
                 json.dumps(profile.allergens),
                 profile.city,

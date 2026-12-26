@@ -31,6 +31,7 @@ def database_connection() -> Iterator[sqlite3.Connection]:
             address TEXT,
             email TEXT,
             password_hash TEXT,
+            name TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -103,6 +104,7 @@ def database_connection() -> Iterator[sqlite3.Connection]:
     for column, definition in (
         ("email", "TEXT"),
         ("password_hash", "TEXT"),
+        ("name", "TEXT"),
     ):
         if column not in user_columns:
             connection.execute(

@@ -209,6 +209,15 @@ def health() -> HealthResponse:
     )
 
 
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={},
+    )
+
+
 @app.get("/genie", response_class=HTMLResponse)
 def genie_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(

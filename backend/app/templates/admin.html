@@ -4,36 +4,42 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Twiggy Genie — Admin</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/genie.css') }}">
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', path='/twiggy-genie-logo.jpg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/genie.css') }}?v=5">
     <style>
       .admin-shell { width: min(1240px, 100%); margin: 0 auto; padding: 0 28px 40px; }
-      .admin-card { margin-top: 20px; padding: 20px; border: 1px solid #e7ebe5; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+      .admin-card { margin-top: 20px; padding: 20px; border: 1px solid #d8dfd6; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
       .admin-auth { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-      .admin-auth input { flex: 1 1 260px; min-height: 38px; padding: 8px 12px; border: 1px solid #e2e7e1; border-radius: 8px; font-size: 12px; }
+      .admin-auth input, .admin-filter-input { flex: 1 1 260px; min-height: 38px; padding: 8px 12px; border: 1px solid #cbd4ca; border-radius: 8px; color: var(--ink); font-size: 13px; }
+      .admin-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
       .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
-      .stat-tile { padding: 14px 16px; border: 1px solid #e7eee6; border-radius: 12px; background: #f8fbf7; }
-      .stat-tile span { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .stat-tile { padding: 14px 16px; border: 1px solid #d5e0d4; border-radius: 12px; background: #f8fbf7; }
+      .stat-tile span { display: block; color: #37433c; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
       .stat-tile strong { display: block; margin-top: 6px; font-size: 22px; color: var(--ink); }
       .admin-table-wrap { overflow-x: auto; margin-top: 12px; }
-      table { width: 100%; border-collapse: collapse; font-size: 12px; }
-      th, td { padding: 9px 10px; border-bottom: 1px solid #eef1ec; text-align: left; vertical-align: top; }
-      th { color: #5f6d63; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
-      .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; background: var(--green-soft); color: var(--green); }
-      .pill.eval { background: #f1f3f0; color: #647168; }
-      .pill.cancelled { background: #fbeae7; color: #a84231; }
-      .admin-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
-      .admin-error { margin: 10px 0 0; color: #b34535; font-size: 12px; }
+      table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 13px; }
+      th, td { padding: 10px; border-bottom: 1px solid #e6ece4; text-align: left; vertical-align: top; }
+      th { color: #2d3731; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+      .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--green-soft); color: var(--green-dark); }
+      .pill.eval { background: #edf0ec; color: #2d3731; }
+      .pill.cancelled { background: #fbeae7; color: #8c2e1f; }
+      .admin-note { margin: 10px 0 0; color: #37433c; font-size: 12px; }
+      .admin-error { margin: 10px 0 0; color: #a32c1d; font-size: 13px; font-weight: 600; }
     </style>
   </head>
   <body>
     <div class="admin-shell">
       <header class="topbar">
         <a class="brand" href="/genie">
-          <span class="brand-mark" aria-hidden="true">t</span>
-          <span>
-            <strong>twiggy</strong>
-            <span class="brand-subtitle">ADMIN</span>
+          <span style="display:flex;align-items:center;justify-content:center;width:128px;height:72px;overflow:hidden;flex-shrink:0">
+            <img
+              class="brand-logo"
+              src="{{ url_for('static', path='/twiggy-genie-logo.jpg') }}"
+              alt="Twiggy Genie"
+              style="height:112px;width:auto;max-width:none;display:block;mix-blend-mode:multiply;flex-shrink:0"
+            >
           </span>
+          <span class="brand-subtitle">ADMIN</span>
         </a>
         <div class="topbar-right">
           <a class="city-chip" href="/genie" style="text-decoration:none">Back to Genie</a>
@@ -55,6 +61,9 @@
       </section>
 
       <div id="admin-content" hidden>
+        <div class="admin-toolbar">
+          <input id="admin-filter" class="admin-filter-input" type="search" placeholder="Filter by email, user ID, dish, city, or order status…">
+        </div>
         <section class="admin-stats" id="admin-stats"></section>
 
         <section class="admin-card">
@@ -122,6 +131,7 @@
       (() => {
         const form = document.querySelector("#admin-form");
         const keyInput = document.querySelector("#admin-key");
+        const filterInput = document.querySelector("#admin-filter");
         const refreshButton = document.querySelector("#admin-refresh");
         const errorEl = document.querySelector("#admin-error");
         const contentEl = document.querySelector("#admin-content");
@@ -131,7 +141,14 @@
         const ordersBody = document.querySelector("#orders-body");
 
         let adminKey = "";
+        let lastData = null;
         const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+
+        function formatTime(value) {
+          if (!value) return "—";
+          const parsed = new Date(value);
+          return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
+        }
 
         function td(text) {
           const cell = document.createElement("td");
@@ -153,12 +170,19 @@
           const cell = document.createElement("td");
           cell.colSpan = cols;
           cell.textContent = message;
-          cell.style.color = "#89938b";
+          cell.style.color = "#37433c";
           tr.append(cell);
           tbody.append(tr);
         }
 
+        function matches(query, ...values) {
+          if (!query) return true;
+          return values.some((v) => String(v || "").toLowerCase().includes(query));
+        }
+
         function render(data) {
+          lastData = data;
+          const query = (filterInput.value || "").trim().toLowerCase();
           statsEl.replaceChildren();
           const statPairs = [
             ["Total users", data.stats.users],
@@ -180,11 +204,14 @@
             statsEl.append(tile);
           }
 
+          const filteredUsers = data.users.filter((u) =>
+            matches(query, u.email, u.id, u.city, u.diet, u.account_type, u.allergens.join(" "))
+          );
           usersBody.replaceChildren();
-          if (data.users.length === 0) {
-            emptyRow(usersBody, 7, "No users yet.");
+          if (filteredUsers.length === 0) {
+            emptyRow(usersBody, 7, query ? "No matching users." : "No users yet.");
           } else {
-            for (const u of data.users) {
+            for (const u of filteredUsers) {
               const tr = document.createElement("tr");
               tr.append(
                 pill(u.account_type, u.account_type === "eval" ? "eval" : ""),
@@ -193,17 +220,20 @@
                 td(u.allergens.length ? u.allergens.join(", ") : "—"),
                 td(u.city),
                 td(money.format(u.budget)),
-                td(u.created_at),
+                td(formatTime(u.created_at)),
               );
               usersBody.append(tr);
             }
           }
 
+          const filteredCarts = data.carts.filter((c) =>
+            matches(query, c.email, c.user_id, c.dish_name, c.dish_id)
+          );
           cartsBody.replaceChildren();
-          if (data.carts.length === 0) {
-            emptyRow(cartsBody, 4, "No active cart items.");
+          if (filteredCarts.length === 0) {
+            emptyRow(cartsBody, 4, query ? "No matching cart items." : "No active cart items.");
           } else {
-            for (const c of data.carts) {
+            for (const c of filteredCarts) {
               const tr = document.createElement("tr");
               tr.append(
                 td(c.email || `${c.user_id.slice(0, 8)}…`),
@@ -215,11 +245,14 @@
             }
           }
 
+          const filteredOrders = data.orders.filter((o) =>
+            matches(query, o.id, o.email, o.user_id, o.status, o.items.map((i) => i.dish_name).join(" "))
+          );
           ordersBody.replaceChildren();
-          if (data.orders.length === 0) {
-            emptyRow(ordersBody, 6, "No orders yet.");
+          if (filteredOrders.length === 0) {
+            emptyRow(ordersBody, 6, query ? "No matching orders." : "No orders yet.");
           } else {
-            for (const o of data.orders) {
+            for (const o of filteredOrders) {
               const tr = document.createElement("tr");
               const itemsText = o.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(", ");
               tr.append(
@@ -228,7 +261,7 @@
                 pill(o.status, o.status === "CANCELLED" ? "cancelled" : ""),
                 td(itemsText || "—"),
                 td(money.format(o.total)),
-                td(o.created_at),
+                td(formatTime(o.created_at)),
               );
               ordersBody.append(tr);
             }
@@ -237,6 +270,10 @@
           contentEl.hidden = false;
           refreshButton.hidden = false;
         }
+
+        filterInput.addEventListener("input", () => {
+          if (lastData) render(lastData);
+        });
 
         async function load() {
           errorEl.hidden = true;

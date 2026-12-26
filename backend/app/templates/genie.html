@@ -5,17 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f7f4">
     <title>Twiggy Genie</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/genie.css') }}">
-    <script src="{{ url_for('static', path='/genie.js') }}" defer></script>
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', path='/twiggy-genie-logo.jpg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/genie.css') }}?v=9">
+    <script src="{{ url_for('static', path='/genie.js') }}?v=7" defer></script>
   </head>
   <body>
     <div class="page-shell">
       <header class="topbar">
         <a class="brand" href="/genie" aria-label="Twiggy Genie home">
-          <span class="brand-mark" aria-hidden="true">t</span>
-          <span>
-            <strong>twiggy</strong>
-            <span class="brand-subtitle">GENIE</span>
+          <span style="display:flex;align-items:center;justify-content:center;width:128px;height:72px;overflow:hidden;flex-shrink:0">
+            <img
+              class="brand-logo"
+              src="{{ url_for('static', path='/twiggy-genie-logo.jpg') }}"
+              alt="Twiggy Genie"
+              style="height:112px;width:auto;max-width:none;display:block;mix-blend-mode:multiply;flex-shrink:0"
+            >
           </span>
         </a>
         <div class="topbar-center">
@@ -23,8 +27,29 @@
           Commerce tools connected
         </div>
         <div class="topbar-right">
-          <span class="city-chip" id="header-profile-city">Sign in to load profile</span>
-          <span class="avatar" aria-hidden="true">G</span>
+          <div class="account-menu" id="account-menu">
+            <button
+              type="button"
+              class="account-trigger"
+              id="account-menu-toggle"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="account-dropdown"
+            >
+              <span class="city-chip" id="header-user-name">Loading profile…</span>
+              <span class="avatar" id="header-user-avatar" aria-hidden="true">G</span>
+            </button>
+            <div class="account-dropdown" id="account-dropdown" role="menu" hidden>
+              <p class="signed-in-label">SIGNED IN AS</p>
+              <strong id="account-name"></strong>
+              <p id="account-email" class="account-meta"></p>
+              <p id="account-diet" class="account-meta"></p>
+              <div class="account-dropdown-divider"></div>
+              <button class="account-signout-button" id="sign-out" type="button" role="menuitem">
+                Sign out
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -43,18 +68,17 @@
           </div>
 
           <div class="conversation" aria-live="polite">
-            <div class="welcome-card">
+            <div class="welcome-card" id="welcome-card">
               <div class="genie-avatar" aria-hidden="true">G</div>
               <div>
                 <p class="message-label">GENIE</p>
                 <p class="welcome-title">A good meal starts with you.</p>
                 <p class="welcome-copy">
                   Ask for something spicy, set a budget, or tell me what to avoid.
-                  Your diet and allergen preferences stay in your profile.
                 </p>
               </div>
             </div>
-            <div class="suggestion-row" aria-label="Example requests">
+            <div class="suggestion-row" id="suggestion-row" aria-label="Example requests">
               <button type="button" class="suggestion-chip">Spicy, vegetarian, under ₹300</button>
               <button type="button" class="suggestion-chip">Jain lunch, not too heavy</button>
               <button type="button" class="suggestion-chip">Show my usual order</button>
@@ -93,9 +117,8 @@
               placeholder="Describe what you'd like to eat"
               disabled
             ></textarea>
-            <div class="composer-footer">
-              <span>Chat turns go to Gemini; recent chat & orders stay in your account.</span>
-              <div style="display:flex;align-items:center;gap:8px">
+            <div class="composer-footer" style="justify-content:flex-end">
+              <div style="display:flex;align-items:center;gap:12px">
                 <button class="text-button" id="clear-chat" type="button" disabled>Clear chat</button>
                 <button class="send-button" id="chat-send" type="submit" disabled>
                   Send <span aria-hidden="true">↑</span>
@@ -105,88 +128,10 @@
           </form>
         </section>
 
-        <aside class="sidebar" aria-label="Account and order details">
-          <section class="side-card account-card" aria-labelledby="account-title">
-            <div class="side-card-heading">
-              <div>
-                <p class="eyebrow">YOUR ACCOUNT</p>
-                <h2 id="account-title">Sign in to Twiggy</h2>
-              </div>
-              <span class="lock-mark" aria-hidden="true">●</span>
-            </div>
-
-            <form id="auth-form" class="auth-form">
-              <label for="auth-email">Email</label>
-              <input
-                id="auth-email"
-                name="email"
-                type="email"
-                autocomplete="email"
-                placeholder="you@example.com"
-                required
-              >
-              <label for="auth-password">Password</label>
-              <input
-                id="auth-password"
-                name="password"
-                type="password"
-                autocomplete="current-password"
-                minlength="8"
-                required
-              >
-
-              <div id="signup-fields" hidden>
-                <label for="profile-diet">Diet</label>
-                <select id="profile-diet" name="diet">
-                  <option value="veg">Vegetarian</option>
-                  <option value="jain">Jain</option>
-                  <option value="eggetarian">Eggetarian</option>
-                  <option value="nonveg">Non-vegetarian</option>
-                </select>
-                <label for="profile-city">City</label>
-                <input id="profile-city" name="city" value="Bengaluru">
-                <label for="profile-allergens">Allergens</label>
-                <input
-                  id="profile-allergens"
-                  name="allergens"
-                  placeholder="Comma-separated, e.g. peanut"
-                >
-                <label for="profile-budget">Default budget (₹)</label>
-                <input
-                  id="profile-budget"
-                  name="budget"
-                  type="number"
-                  min="0"
-                  value="500"
-                >
-                <label for="profile-address">Address <span>(optional)</span></label>
-                <input id="profile-address" name="address" autocomplete="street-address">
-              </div>
-
-              <p class="form-error" id="auth-error" role="alert" hidden></p>
-              <button class="primary-button" id="auth-submit" type="submit">
-                Sign in
-              </button>
-              <button class="text-button" id="auth-mode-toggle" type="button">
-                Create an account
-              </button>
-              <p class="privacy-note">
-                This prototype keeps your access token in this tab only.
-              </p>
-            </form>
-
-            <div id="signed-in-panel" class="signed-in-panel" hidden>
-              <p class="signed-in-label">SIGNED IN AS</p>
-              <strong id="account-email"></strong>
-              <p id="account-diet" class="account-meta"></p>
-              <button class="text-button" id="sign-out" type="button">Sign out</button>
-            </div>
-          </section>
-
+        <aside class="sidebar" aria-label="Cart and order tracking">
           <section class="side-card cart-card" aria-labelledby="cart-title">
             <div class="side-card-heading">
               <div>
-                <p class="eyebrow">READY WHEN YOU ARE</p>
                 <h2 id="cart-title">Your cart</h2>
               </div>
               <span class="cart-count" id="cart-count">0</span>
@@ -207,7 +152,6 @@
           </section>
 
           <section class="side-card tracking-card" aria-labelledby="tracking-title">
-            <p class="eyebrow">WHEN YOU ORDER</p>
             <h2 id="tracking-title">Order tracking</h2>
             <div class="tracking-steps" aria-label="Order status stages">
               <span class="tracking-step active" data-stage="PLACED">Placed</span>

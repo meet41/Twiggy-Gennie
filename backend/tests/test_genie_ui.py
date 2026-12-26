@@ -163,8 +163,20 @@ def test_genie_page_has_no_duplicate_profile_city_id() -> None:
     response = client.get("/genie")
 
     assert response.status_code == 200
-    assert response.text.count('id="profile-city"') == 1
-    assert 'id="header-profile-city"' in response.text
+    assert response.text.count('id="header-user-name"') == 1
+    assert 'id="header-user-avatar"' in response.text
+
+
+def test_login_page_renders_with_password_toggle_and_name_field() -> None:
+    login_response = client.get("/login")
+    js_response = client.get("/static/login.js")
+
+    assert login_response.status_code == 200
+    assert 'id="toggle-password"' in login_response.text
+    assert 'id="profile-name"' in login_response.text
+    assert js_response.status_code == 200
+    assert "/api/auth/login" in js_response.text
+    assert "/api/auth/signup" in js_response.text
 
 
 def test_order_history_returns_usual_dishes_and_events_stream_completes(

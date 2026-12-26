@@ -1,7 +1,8 @@
+import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class Restaurant(BaseModel):
@@ -61,6 +62,7 @@ class ProfileData(BaseModel):
     city: str = Field(min_length=1)
     budget: int = Field(default=500, ge=0)
     address: str | None = None
+    name: str | None = Field(default=None, max_length=100)
 
 
 class EvalProfile(ProfileData):
@@ -70,6 +72,19 @@ class EvalProfile(ProfileData):
 class SignUpRequest(ProfileData):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_complexity(cls, value: str) -> str:
+        if not (
+            re.search(r"[A-Za-z]", value)
+            and re.search(r"\d", value)
+            and re.search(r"[^A-Za-z0-9\s]", value)
+        ):
+            raise ValueError(
+                "Password must include letters, a number, and a special character."
+            )
+        return value
 
 
 class LoginRequest(BaseModel):
@@ -87,6 +102,7 @@ class ProfileUpdate(BaseModel):
     city: str = Field(min_length=1)
     budget: int = Field(ge=0)
     address: str | None
+    name: str | None = Field(default=None, max_length=100)
 
 
 class EvalTokenResponse(BaseModel):
@@ -96,6 +112,7 @@ class EvalTokenResponse(BaseModel):
 class UserProfile(BaseModel):
     user_id: str
     email: str | None
+    name: str | None = None
     diet: Literal["veg", "jain", "eggetarian", "nonveg"]
     allergens: list[str]
     city: str

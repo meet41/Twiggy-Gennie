@@ -1,14 +1,14 @@
 (() => {
-  const authForm = document.querySelector("#auth-form");
-  const authError = document.querySelector("#auth-error");
-  const authModeToggle = document.querySelector("#auth-mode-toggle");
-  const authSubmit = document.querySelector("#auth-submit");
-  const signupFields = document.querySelector("#signup-fields");
-  const signedInPanel = document.querySelector("#signed-in-panel");
-  const accountTitle = document.querySelector("#account-title");
+  const TOKEN_KEY = "twiggy_access_token";
+
+  const accountMenu = document.querySelector("#account-menu");
+  const accountMenuToggle = document.querySelector("#account-menu-toggle");
+  const accountDropdown = document.querySelector("#account-dropdown");
+  const accountName = document.querySelector("#account-name");
   const accountEmail = document.querySelector("#account-email");
   const accountDiet = document.querySelector("#account-diet");
-  const headerProfileCity = document.querySelector("#header-profile-city");
+  const headerUserName = document.querySelector("#header-user-name");
+  const headerUserAvatar = document.querySelector("#header-user-avatar");
   const agentNoticeCopy = document.querySelector("#agent-notice-copy");
   const suggestionChips = document.querySelectorAll(".suggestion-chip");
   const trackingSteps = document.querySelectorAll(".tracking-step");
@@ -22,6 +22,8 @@
   const chatSend = document.querySelector("#chat-send");
   const clearChatButton = document.querySelector("#clear-chat");
   const chatMessages = document.querySelector("#chat-messages");
+  const welcomeCard = document.querySelector("#welcome-card");
+  const suggestionRow = document.querySelector("#suggestion-row");
   const conversationEl = document.querySelector(".conversation");
   const chatError = document.querySelector("#chat-error");
   const toolTrace = document.querySelector("#tool-trace");
@@ -30,11 +32,11 @@
   const trackingCaption = document.querySelector(".tracking-caption");
 
   let accessToken = null;
-  let signupMode = false;
   let chatHistory = [];
   let pendingConfirmation = null;
   let activeAssistantMessage = null;
   let activeAssistantText = "";
+  let thinkingIndicator = null;
   let trackingAbortController = null;
 
   const ORDER_STAGE_ORDER = [
@@ -60,8 +62,19 @@
   });
 
   function showAuthError(message) {
-    authError.textContent = message;
-    authError.hidden = !message;
+    if (message) {
+      showChatError(message);
+    }
+  }
+
+  function displayNameForProfile(profile) {
+    if (profile.name && profile.name.trim()) {
+      return profile.name.trim();
+    }
+    if (profile.email && profile.email.includes("@")) {
+      return profile.email.split("@")[0];
+    }
+    return "Eval profile";
   }
 
   function showChatError(message) {
@@ -100,6 +113,48 @@
     return body;
   }
 
+  function syncWelcomeVisibility() {
+    const hasMessages = chatMessages.children.length > 0;
+    if (welcomeCard) welcomeCard.hidden = hasMessages;
+    if (suggestionRow) suggestionRow.hidden = hasMessages;
+  }
+
+  function showThinkingIndicator() {
+    removeThinkingIndicator();
+    const bubble = document.createElement("div");
+    bubble.className = "chat-message assistant thinking";
+    const dot = document.createElement("span");
+    dot.className = "thinking-dot";
+    dot.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.textContent = "Genie is thinking…";
+    bubble.append(dot, label);
+    thinkingIndicator = bubble;
+    chatMessages.append(bubble);
+    syncWelcomeVisibility();
+    scrollConversationToBottom();
+  }
+
+  function removeThinkingIndicator() {
+    if (thinkingIndicator) {
+      thinkingIndicator.remove();
+      thinkingIndicator = null;
+    }
+  }
+
+  async function removeCartItem(dishId) {
+    if (!accessToken) return;
+    try {
+      await requestJson(`/api/cart/items/${encodeURIComponent(dishId)}`, {
+        method: "DELETE",
+      });
+      await loadCart();
+      showChatError("");
+    } catch (error) {
+      showChatError(error.message);
+    }
+  }
+
   async function loadCart() {
     const cart = await requestJson("/api/cart");
     cartItems.replaceChildren();
@@ -115,10 +170,20 @@
       const name = document.createElement("span");
       name.className = "cart-line-name";
       name.textContent = `${item.quantity} × ${item.dish.name}`;
+      const actions = document.createElement("span");
+      actions.className = "cart-line-actions";
       const price = document.createElement("span");
       price.className = "cart-line-price";
       price.textContent = money.format(item.line_total);
-      line.append(name, price);
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "cart-remove";
+      removeBtn.textContent = "×";
+      removeBtn.title = `Remove ${item.dish.name}`;
+      removeBtn.setAttribute("aria-label", `Remove ${item.dish.name}`);
+      removeBtn.addEventListener("click", () => removeCartItem(item.dish.id));
+      actions.append(price, removeBtn);
+      line.append(name, actions);
       cartItems.append(line);
     }
 
@@ -161,6 +226,7 @@
       message.textContent = text;
     }
     chatMessages.append(message);
+    syncWelcomeVisibility();
     scrollConversationToBottom();
     return message;
   }
@@ -406,6 +472,7 @@
     const history = chatHistory.slice(-10);
     chatHistory.push({ role: "user", content: message });
     appendMessage("user", message);
+    showThinkingIndicator();
     activeAssistantMessage = null;
     activeAssistantText = "";
     let chatHadError = false;
@@ -432,6 +499,7 @@
 
       await readEventStream(response, (eventName, data) => {
         if (eventName === "text") {
+          removeThinkingIndicator();
           if (!activeAssistantMessage) {
             activeAssistantMessage = appendMessage("assistant", "");
           }
@@ -439,6 +507,10 @@
           setFormattedText(activeAssistantMessage, activeAssistantText);
           scrollConversationToBottom();
         } else if (eventName === "tool_call") {
+          if (thinkingIndicator) {
+            const label = thinkingIndicator.querySelector("span:last-child");
+            if (label) label.textContent = `Genie is using ${data.name}…`;
+          }
           appendTrace(data.name, "calling tool", data.arguments);
         } else if (eventName === "tool_result") {
           appendTrace(data.name, data.summary);
@@ -466,9 +538,11 @@
         });
       }
     } catch (error) {
+      removeThinkingIndicator();
       showChatError(error.message);
       traceState.textContent = "Error";
     } finally {
+      removeThinkingIndicator();
       if (!pendingConfirmation) {
         chatMessage.disabled = !accessToken;
         chatSend.disabled = !accessToken;
@@ -485,6 +559,7 @@
       appendMessage(msg.role, msg.content);
       chatHistory.push({ role: msg.role, content: msg.content });
     }
+    syncWelcomeVisibility();
   }
 
   async function connectAccount(token) {
@@ -493,72 +568,32 @@
       const profile = await requestJson("/api/me");
       await loadCart();
       await loadChatHistory();
-      authForm.hidden = true;
-      signedInPanel.hidden = false;
+      if (accountDropdown) accountDropdown.hidden = true;
+      if (accountMenuToggle) accountMenuToggle.setAttribute("aria-expanded", "false");
       refreshCart.disabled = false;
       chatMessage.disabled = false;
       chatSend.disabled = false;
       clearChatButton.disabled = false;
-      accountTitle.textContent = "Your account";
+      const displayName = displayNameForProfile(profile);
+      if (accountName) accountName.textContent = displayName;
       accountEmail.textContent = profile.email || "Eval test profile";
-      accountDiet.textContent = `${profile.diet} · ${profile.city}`;
-      headerProfileCity.textContent = profile.city;
+      accountDiet.replaceChildren();
+      const dietBadge = document.createElement("span");
+      dietBadge.className = `diet-badge ${profile.diet}`;
+      dietBadge.textContent = profile.diet === "nonveg" ? "non-veg" : profile.diet;
+      const cityText = document.createTextNode(` · ${profile.city}`);
+      accountDiet.append(dietBadge, cityText);
+      headerUserName.textContent = displayName;
+      headerUserAvatar.textContent = displayName.charAt(0).toUpperCase();
       agentNoticeCopy.textContent =
         "Genie will show a cart preview and wait for your confirmation before placing an order.";
-      showAuthError("");
+      showChatError("");
     } catch (error) {
       accessToken = null;
-      throw error;
+      sessionStorage.removeItem(TOKEN_KEY);
+      window.location.replace("/login");
     }
   }
-
-  authModeToggle.addEventListener("click", () => {
-    signupMode = !signupMode;
-    signupFields.hidden = !signupMode;
-    authSubmit.textContent = signupMode ? "Create account" : "Sign in";
-    authModeToggle.textContent = signupMode
-      ? "Already have an account? Sign in"
-      : "Create an account";
-    document.querySelector("#auth-password").autocomplete = signupMode
-      ? "new-password"
-      : "current-password";
-    showAuthError("");
-  });
-
-  authForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    showAuthError("");
-    const formData = new FormData(authForm);
-    const email = String(formData.get("email")).trim();
-    const password = String(formData.get("password"));
-    let path = "/api/auth/login";
-    let body = { email, password };
-
-    if (signupMode) {
-      path = "/api/auth/signup";
-      body = {
-        ...body,
-        diet: String(formData.get("diet")),
-        city: String(formData.get("city")).trim(),
-        allergens: String(formData.get("allergens"))
-          .split(",")
-          .map((allergen) => allergen.trim())
-          .filter(Boolean),
-        budget: Number(formData.get("budget")),
-        address: String(formData.get("address")).trim() || null,
-      };
-    }
-
-    try {
-      const result = await requestJson(path, {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
-      await connectAccount(result.token);
-    } catch (error) {
-      showAuthError(error.message);
-    }
-  });
 
   chatForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -615,6 +650,7 @@
       await requestJson("/api/genie/history", { method: "DELETE" });
       chatHistory = [];
       chatMessages.replaceChildren();
+      syncWelcomeVisibility();
       showChatError("");
     } catch (error) {
       showChatError(error.message);
@@ -623,33 +659,40 @@
     }
   });
 
+  if (accountMenuToggle && accountDropdown && accountMenu) {
+    accountMenuToggle.addEventListener("click", () => {
+      const opening = accountDropdown.hidden;
+      accountDropdown.hidden = !opening;
+      accountMenuToggle.setAttribute("aria-expanded", String(opening));
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!accountMenu.contains(event.target)) {
+        accountDropdown.hidden = true;
+        accountMenuToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        accountDropdown.hidden = true;
+        accountMenuToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
   signOut.addEventListener("click", () => {
     stopTrackingStream();
+    sessionStorage.removeItem(TOKEN_KEY);
     accessToken = null;
-    chatHistory = [];
-    pendingConfirmation = null;
-    activeAssistantMessage = null;
-    activeAssistantText = "";
-    signedInPanel.hidden = true;
-    authForm.hidden = false;
-    accountTitle.textContent = "Sign in to Twiggy";
-    agentNoticeCopy.textContent =
-      "Sign in to chat. Genie will show a cart preview and wait for your confirmation before placing an order.";
-    refreshCart.disabled = true;
-    chatMessage.disabled = true;
-    chatSend.disabled = true;
-    clearChatButton.disabled = true;
-    headerProfileCity.textContent = "Sign in to load profile";
-    updateTrackingSteps("PLACED");
-    trackingCaption.textContent = "Your order updates will appear here.";
-    chatMessages.replaceChildren();
-    toolTrace.textContent = "Tool calls will appear here during a chat.";
-    traceState.textContent = "Ready";
-    orderPreview.replaceChildren();
-    orderPreview.hidden = true;
-    showChatError("");
-    renderEmptyCart("Sign in to see your cart.");
+    window.location.href = "/login";
   });
 
   renderEmptyCart("Sign in to see your cart.");
+  const savedToken = sessionStorage.getItem(TOKEN_KEY);
+  if (savedToken) {
+    connectAccount(savedToken);
+  } else {
+    window.location.replace("/login");
+  }
 })();

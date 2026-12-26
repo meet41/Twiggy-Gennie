@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f3">
+    <title>Sign in — Twiggy Genie</title>
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', path='/twiggy-genie-logo.jpg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/genie.css') }}?v=9">
+    <script src="{{ url_for('static', path='/login.js') }}?v=9" defer></script>
+    <style>
+      .login-shell {
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        padding: 28px 20px;
+      }
+
+      .login-grid {
+        display: grid;
+        width: min(920px, 100%);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+        overflow: hidden;
+        border: 1px solid #e5eae3;
+        border-radius: 22px;
+        background: var(--paper);
+        box-shadow: 0 20px 55px rgb(34 51 39 / 8%);
+      }
+
+      .login-hero {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 40px 38px;
+        text-align: center;
+        background: linear-gradient(155deg, #f6fbf5, #eaf4eb);
+        border-right: 1px solid #e4ece4;
+      }
+
+      .login-hero .brand {
+        justify-content: center;
+      }
+
+      .login-hero h1 {
+        margin: 18px 0 12px;
+        font-size: clamp(28px, 3.2vw, 36px);
+        letter-spacing: -1.2px;
+        line-height: 1.12;
+      }
+
+      .login-hero-copy {
+        max-width: 360px;
+        margin: 0 auto;
+        color: #1c2420;
+        font-size: 14px;
+        line-height: 1.65;
+      }
+
+      .login-points {
+        display: grid;
+        gap: 10px;
+        width: fit-content;
+        margin: 26px auto 0;
+        padding: 0;
+        list-style: none;
+        text-align: left;
+        color: #111814;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .login-points li {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .point-dot {
+        width: 8px;
+        height: 8px;
+        flex: 0 0 8px;
+        border-radius: 50%;
+        background: var(--green);
+      }
+
+      .login-card {
+        padding: 26px 30px;
+      }
+
+      .login-card h2 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        letter-spacing: -0.6px;
+      }
+
+      .login-subtitle {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .mode-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 16px;
+        padding: 4px;
+        border-radius: 10px;
+        background: #f2f5f1;
+      }
+
+      .mode-tab {
+        min-height: 36px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #243028;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .mode-tab.active {
+        background: #fff;
+        color: var(--ink);
+        box-shadow: 0 2px 6px rgb(30 40 34 / 7%);
+      }
+
+      .login-form {
+        display: grid;
+        gap: 9px;
+        margin-top: 0;
+      }
+
+      .password-field {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .password-field input {
+        padding-right: 40px;
+      }
+
+      .toggle-password {
+        position: absolute;
+        right: 6px;
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #6b776e;
+      }
+
+      .toggle-password:hover {
+        background: #f2f5f1;
+        color: var(--ink);
+      }
+
+      .signup-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .allergen-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 6px;
+      }
+
+      .allergen-chip {
+        padding: 4px 10px;
+        border: 1px solid #cbd4ca;
+        border-radius: 99px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .allergen-chip.selected {
+        border-color: var(--green);
+        background: var(--green);
+        color: #fff;
+      }
+
+      .login-logo-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 184px;
+        height: 124px;
+        overflow: hidden;
+        flex-shrink: 0;
+        margin: 0 auto;
+      }
+
+      @media (max-width: 780px) {
+        .login-grid {
+          grid-template-columns: 1fr;
+        }
+        .login-hero {
+          padding: 18px 20px;
+          border-right: 0;
+          border-bottom: 1px solid #e4ece4;
+          text-align: center;
+        }
+        .login-logo-wrap {
+          width: 150px;
+          height: 92px;
+          margin: 0 auto;
+        }
+        .login-logo-wrap img {
+          height: 146px !important;
+        }
+        .login-hero h1 {
+          margin: 6px 0 0;
+          font-size: 22px;
+        }
+        .login-hero-copy,
+        .login-points,
+        .login-hero .privacy-note {
+          display: none;
+        }
+        .login-card {
+          padding: 22px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="login-shell">
+      <div class="login-grid">
+        <section class="login-hero">
+          <div>
+            <a class="brand" href="/login" aria-label="Twiggy Genie">
+              <span class="login-logo-wrap">
+                <img
+                  class="brand-logo-lg"
+                  src="{{ url_for('static', path='/twiggy-genie-logo.jpg') }}"
+                  alt="Twiggy Genie"
+                  style="height:210px;width:auto;max-width:none;display:block;mix-blend-mode:multiply;flex-shrink:0"
+                >
+              </span>
+            </a>
+            <h1>Your food,<br>ordered safely.</h1>
+            <p class="login-hero-copy">
+              Chat with Genie using natural language to discover dishes, respect your diet and allergens, preview every order, and track delivery live.
+            </p>
+            <ul class="login-points">
+              <li><span class="point-dot" aria-hidden="true"></span>Strict diet & allergen guardrails</li>
+              <li><span class="point-dot" aria-hidden="true"></span>Preview before every order</li>
+              <li><span class="point-dot" aria-hidden="true"></span>Live order tracking & history</li>
+            </ul>
+          </div>
+          <p class="privacy-note" style="text-align:center;margin-top:28px">
+            Passwords are Argon2-hashed. Access tokens stay in this browser tab only.
+          </p>
+        </section>
+
+        <section class="login-card" aria-labelledby="login-title">
+          <div class="mode-tabs" role="tablist" aria-label="Account mode">
+            <button type="button" class="mode-tab active" id="tab-signin" role="tab" aria-selected="true">Sign in</button>
+            <button type="button" class="mode-tab" id="tab-signup" role="tab" aria-selected="false">Create account</button>
+          </div>
+
+          <h2 id="login-title">Welcome back</h2>
+          <p class="login-subtitle" id="login-subtitle">Sign in to continue ordering with Genie.</p>
+
+          <form id="auth-form" class="auth-form login-form">
+            <div id="signup-name-wrap" hidden>
+              <label for="profile-name">Full name</label>
+              <input
+                id="profile-name"
+                name="name"
+                type="text"
+                autocomplete="name"
+                placeholder="e.g. Meet Patel"
+              >
+            </div>
+
+            <label for="auth-email">Email</label>
+            <input
+              id="auth-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              required
+            >
+
+            <label for="auth-password">Password</label>
+            <div class="password-field">
+              <input
+                id="auth-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                minlength="8"
+                placeholder="At least 8 characters"
+                required
+              >
+              <button
+                type="button"
+                class="toggle-password"
+                id="toggle-password"
+                aria-label="Show password"
+                aria-pressed="false"
+                title="Show password"
+              >
+                <svg id="eye-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="eye-off-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                  <path d="m1 1 22 22"></path>
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                </svg>
+              </button>
+            </div>
+
+            <p id="password-hint" class="account-meta" style="margin:-3px 0 2px;font-size:11px" hidden>
+              Use 8+ chars with letters, a number, and 1 special character (e.g. @, #, !).
+            </p>
+            <div id="signup-fields" hidden>
+              <div class="signup-grid">
+                <div>
+                  <label for="profile-diet">Diet</label>
+                  <select id="profile-diet" name="diet">
+                    <option value="veg">Vegetarian</option>
+                    <option value="jain">Jain</option>
+                    <option value="eggetarian">Eggetarian</option>
+                    <option value="nonveg">Non-vegetarian</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="profile-city">City</label>
+                  <input id="profile-city" name="city" value="Bengaluru">
+                </div>
+              </div>
+              <div style="margin-top:8px">
+                <label for="profile-allergens">Allergens <span>(tap to select or type)</span></label>
+                <div class="allergen-chips" id="allergen-chips" role="group" aria-label="Common allergens">
+                  <button type="button" class="allergen-chip" data-allergen="peanut">peanut</button>
+                  <button type="button" class="allergen-chip" data-allergen="dairy">dairy</button>
+                  <button type="button" class="allergen-chip" data-allergen="gluten">gluten</button>
+                  <button type="button" class="allergen-chip" data-allergen="shellfish">shellfish</button>
+                  <button type="button" class="allergen-chip" data-allergen="tree_nut">tree_nut</button>
+                </div>
+                <input id="profile-allergens" name="allergens" placeholder="Comma-separated, e.g. peanut">
+              </div>
+              <div class="signup-grid" style="margin-top:8px">
+                <div>
+                  <label for="profile-budget">Budget (₹)</label>
+                  <input id="profile-budget" name="budget" type="number" min="0" value="500">
+                </div>
+                <div>
+                  <label for="profile-address">Address <span>(optional)</span></label>
+                  <input id="profile-address" name="address" autocomplete="street-address" placeholder="Street / area">
+                </div>
+              </div>
+            </div>
+
+            <p class="form-error" id="auth-error" role="alert" hidden></p>
+            <button class="primary-button" id="auth-submit" type="submit">
+              Sign in
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

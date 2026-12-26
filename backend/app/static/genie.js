@@ -713,11 +713,15 @@
     voiceInputButton.hidden = false;
     speechRecognition = new SpeechRecognitionCtor();
     speechRecognition.lang = "en-IN";
+    speechRecognition.continuous = false;
     speechRecognition.interimResults = false;
     speechRecognition.maxAlternatives = 1;
 
+    let baseTranscript = "";
+
     speechRecognition.addEventListener("start", () => {
       isListening = true;
+      baseTranscript = chatMessage.value.trim();
       voiceInputButton.classList.add("listening");
       voiceInputButton.setAttribute("aria-pressed", "true");
       voiceInputButton.title = "Listening… click to stop";
@@ -731,13 +735,24 @@
     });
 
     speechRecognition.addEventListener("result", (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || "";
-      if (transcript) {
-        chatMessage.value = chatMessage.value
-          ? `${chatMessage.value.trim()} ${transcript}`
-          : transcript;
-        chatMessage.focus();
+      const finalParts = [];
+      let interimPart = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const text = (result?.[0]?.transcript || "").trim();
+        if (!text) continue;
+        if (result.isFinal) {
+          if (finalParts[finalParts.length - 1] !== text) {
+            finalParts.push(text);
+          }
+        } else {
+          interimPart = text;
+        }
       }
+      const spoken = [...finalParts, interimPart].filter(Boolean).join(" ").trim();
+      if (!spoken) return;
+      chatMessage.value = baseTranscript ? `${baseTranscript} ${spoken}` : spoken;
+      chatMessage.focus();
     });
 
     speechRecognition.addEventListener("error", (event) => {

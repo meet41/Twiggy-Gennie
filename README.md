@@ -198,4 +198,30 @@ All 5 unsuccessful intents had **0 constraint violations**. `genie_agent.py` als
 - Interactions sent to Google Gemini use `store=false` and include only recent chat turns plus `city`, `diet`, `allergens`, and `default_budget` (never email, address, or bearer token).
 - Restaurant `description` fields are excluded from tool outputs sent to the model to mitigate prompt injections embedded in catalog data.
 - Passwords are stored as Argon2 hashes; bearer tokens and confirmation IDs are stored as SHA-256 hashes.
-- See [backend/README.md](backend/README.md) for additional backend details.
+- See [ARCHITECTURE.md](ARCHITECTURE.md) for the system diagram, data model, and trade-offs, and [backend/README.md](backend/README.md) for additional backend details.
+
+---
+
+## Feature Status
+
+| Requirement | Status |
+| --- | --- |
+| **M1** Auth & profile (signup, login, diet, allergens, budget, user isolation) | Done |
+| **M2** Commerce API (filters, distance ETA, carts, 15s/stage simulator, closed-restaurant block) | Done |
+| **M3** Streamable HTTP MCP server (`/mcp`, 9 typed tools, bearer auth, `confirmation_id` gate) | Done |
+| **M4** Genie agent (multi-turn, clarifying questions, preview before order, `place_order` withheld) | Done |
+| **M5** Guardrails in code (diet, allergens, >₹2,000 double-confirm, prompt-injection stripping) | Done |
+| **M6** Evals (25-intent live runner & recorded metrics) | Done (**20/25 = 80%, 0 violations**) |
+| **G1** Streaming replies + readable tool-call trace | Done |
+| **G2** Preference memory from past orders (`get_order_history`) | Done |
+| **G3** Live order tracking pushed over SSE (`/api/orders/{id}/events`) | Done |
+| **Bonus** Voice ordering (mic speech-in, `en-IN`, Web Speech API) | Done |
+| **Extras** Dedicated `/login` page, password toggle & complexity rules, allergen chips, persistent SQLite chat history, `/admin` read-only overview, Render deployment | Done |
+
+---
+
+## AI Usage Log
+
+- **Development assistance:** Used AI coding agents (Antigravity / Gemini) for iterative backend scaffolding, MCP SDK integration, Genie streaming agent boilerplate, UI/UX polish, test authoring, deployment troubleshooting, and documentation (`README.md`, `ARCHITECTURE.md`). I owned the system architecture, deterministic guardrail logic, confirmation flow, eval analysis, and reviewed/refined all shipped code.
+- **Runtime model:** `gemini-3.1-flash-lite` via the `google-genai` Interactions API (`store=false`, streaming function calling).
+- **Verification performed:** Automated pytest suite (50 tests covering API, MCP, guardrails, accounts, UI, admin, and eval runner), Node unit tests for duplicate voice-transcript handling, live browser testing of `/login`, `/genie`, `/admin`, and voice edge cases, end-to-end 25-intent evaluation (`backend/eval-results.json`), and live smoke testing of `/mcp` and `/api/eval/token` on Render.

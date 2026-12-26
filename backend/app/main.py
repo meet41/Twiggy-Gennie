@@ -11,7 +11,7 @@ from typing import Annotated, Any, TypeVar
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -207,6 +207,11 @@ def health() -> HealthResponse:
         restaurants=len(catalog.restaurants),
         dishes=len(catalog.dishes),
     )
+
+
+@app.get("/")
+def root_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/login")
 
 
 @app.get("/login", response_class=HTMLResponse)

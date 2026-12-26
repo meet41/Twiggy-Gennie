@@ -5,6 +5,16 @@ Built for **India AI Open, Round 2 — AI Engineer (Build)**.
 
 Twiggy Genie pairs a FastAPI food-ordering commerce backend and an authenticated Streamable HTTP MCP server with **Genie**, a Gemini-powered streaming chat UI that uses the exact same MCP tools and backend safety guardrails.
 
+## Live Demo
+
+- **Web App (Login / Sign up):** https://twiggy-genie-j835.onrender.com/login
+- **Genie Chat UI:** https://twiggy-genie-j835.onrender.com/genie
+- **API Docs (Swagger):** https://twiggy-genie-j835.onrender.com/docs
+- **Health Check:** https://twiggy-genie-j835.onrender.com/health
+- **MCP Endpoint (Streamable HTTP):** `https://twiggy-genie-j835.onrender.com/mcp` *(with `Authorization: Bearer <token>`)*
+
+*(Hosted on Render’s free tier — the first request after ~15 minutes of inactivity may take ~30–60s to wake up.)*
+
 ---
 
 ## Architecture
